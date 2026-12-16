@@ -58,10 +58,27 @@ The second request returns `KNOWN_WRONG` with actual output `1` and expected out
 
 For a short exercise, send an empty `blockIds` array and trace the HTTP 400 through the grader and [ApiErrors.java](backend/src/main/java/com/cppuzzles/ApiErrors.java). Then send three distinct blocks in an unreviewed order and compare that successful HTTP response with the validation error.
 
-## Deploy the pilot
+## Deploy on Vercel and Render
 
-- Create a Supabase database and use its direct connection or the session pooler for IPv4. The API uses JDBC and the dedicated `cp_puzzles` schema. Leave that schema outside the Supabase Data API's exposed schemas. [Supabase database connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres)
-- Create a Render Docker web service with root directory `backend` and health check path `/api/puzzles`. Set `DATABASE_URL` to a JDBC URL such as `jdbc:postgresql://HOST:5432/postgres?sslmode=require`, then set `DATABASE_USER`, `DATABASE_PASSWORD`, and `WEB_ORIGIN` to the final frontend origin. [Render Docker guide](https://render.com/docs/docker)
-- Create a Cloudflare Pages project with root directory `frontend`, build command `npm run build`, output directory `dist`, and `VITE_API_BASE_URL` set to the Render origin. Open a copied `/challenge/…` URL directly after deploying to check the invite route. [Cloudflare Pages build configuration](https://developers.cloudflare.com/pages/configuration/build-configuration/)
+| Service | Project root | Configuration |
+| --- | --- | --- |
+| Vercel frontend | `frontend` | [vercel.json](frontend/vercel.json) runs the Vite build and serves the React app when a friend opens an invite URL directly. |
+| Render API | `backend` | [render.yaml](render.yaml) creates a Docker web service from [backend/Dockerfile](backend/Dockerfile) and probes `/api/puzzles` for readiness. |
+| PostgreSQL | Managed separately | Use your existing PostgreSQL database, a Supabase project, or a Render Postgres instance. Spring Boot creates and seeds the `cp_puzzles` schema. |
+
+1. **Vercel.** Import the GitHub repo, set **Root Directory** to `frontend`, and note the production domain under **Domains**. The project uses the **Vite** preset with `npm ci`, `npm run build`, and output `dist`. If Vercel runs a first deployment before the API URL is available, redeploy in step 4. [Vercel Vite guide](https://vercel.com/docs/frameworks/frontend/vite)
+2. **PostgreSQL.** Get the database host, port, database name, username, and password. For Supabase, use its direct connection or the IPv4 session pooler on port 5432. Leave `cp_puzzles` outside the Supabase Data API's exposed schemas. If using Render Postgres, use its internal host and port and place the API and database in the same region. [Supabase connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres), [Render Postgres connections](https://render.com/docs/postgresql-creating-connecting)
+3. **Render.** Choose **New → Blueprint** and connect the same GitHub repo. Render reads `render.yaml` from the repository root. Enter these values when prompted. [Render Blueprints guide](https://render.com/docs/infrastructure-as-code)
+
+   | Variable | Value |
+   | --- | --- |
+   | `DATABASE_URL` | JDBC URL such as `jdbc:postgresql://HOST:5432/DB_NAME?sslmode=require` |
+   | `DATABASE_USER` | Database username from the provider |
+   | `DATABASE_PASSWORD` | Database password |
+   | `WEB_ORIGIN` | Vercel production origin, for example `https://your-project.vercel.app`, with no path or trailing slash |
+
+   `WEB_ORIGIN` tells the API which browser origin to allow and which domain to use for friend invites. The Blueprint uses Render's free web service plan, which can take time to wake up after inactivity. [Render free plan behavior](https://render.com/docs/free)
+4. **Connect the frontend.** Once Render is healthy, set `VITE_API_BASE_URL` in the Vercel **Production** environment to the Render origin, for example `https://cp-puzzles-api.onrender.com`, then redeploy. Vite embeds the URL at build time. Keep database credentials in Render. [Vercel environment variables](https://vercel.com/docs/environment-variables)
+5. **Smoke test.** Open `https://YOUR-RENDER-SERVICE.onrender.com/api/puzzles` and check for 15 puzzles. On Vercel, open **Browse puzzles** and submit a solution. Then create a friend match and open the copied invite URL in a separate browser profile.
 
 The API lists the latest versions of the puzzles in the playable set. The starter [puzzles.json](backend/src/main/resources/puzzles.json) also loads so saved drafts and pinned friend matches can still request their original versions. Keep prior version definitions when publishing a content correction.

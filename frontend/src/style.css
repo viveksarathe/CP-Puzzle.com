@@ -58,3 +58,5 @@ blockquote { margin: 15px 0; padding: 10px 14px; border-left: 3px solid var(--gr
 .starting-case { margin: 12px 0; padding: 10px; border-radius: 8px; background: #3d2f27; }
 .starting-case summary, .progress-card summary { cursor: pointer; font-weight: 750; }
 button:disabled:not(.icon) { opacity: .72; }
+.problem .example + .example { margin-top: 8px; }
+.problem p.example { font-size: .875rem; color: var(--muted); }

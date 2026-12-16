@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type View = 'home' | 'menu' | 'topics' | 'progress' | 'play' | 'results';
+export type View = 'home' | 'menu' | 'topics' | 'library' | 'progress' | 'play' | 'results';
 
 export function Shell({ view, children, bar, go }: {
   view: View; children: ReactNode; bar?: ReactNode; go: (view: View) => void;

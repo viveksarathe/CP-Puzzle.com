@@ -84,6 +84,9 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
   const [inspector, setInspector] = useState('');
   const feedbackArea = useRef<HTMLElement>(null);
   const disabled = Boolean(busy || locked || finished);
+  const examples = puzzle.examples ?? (puzzle.input && puzzle.output
+    ? [{ input: puzzle.input, output: puzzle.output, explanation: '' }]
+    : []);
   const blockIds = 'blockIds' in plan ? plan.blockIds : [];
   const findBlock = (id: string) => puzzle.blocks?.find(block => block.id === id);
   const [reportStatus, setReportStatus] = useState({ busy: false, sent: false, error: '' });
@@ -131,15 +134,18 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
       <div className="meta"><span className="tag">{puzzle.topic} · {puzzle.difficulty}</span>
         <span className="round-meta">Puzzle {position} of {total}</span></div>
       <h1 tabIndex={-1}>{puzzle.title}</h1>
-      <p className="statement">{puzzle.statement}</p>
+      {puzzle.statement.split('\n\n').map((paragraph, index) =>
+        <p className="statement" key={index}>{paragraph}</p>)}
       {puzzle.claim && <blockquote>{puzzle.claim}</blockquote>}
-      {(puzzle.input || puzzle.constraints) && <details>
-        <summary>Example and constraints</summary>
-        <div className="example">
-          {puzzle.input && <p>Input <code>{puzzle.input}</code></p>}
-          {puzzle.output && <p>Expected <code>{puzzle.output}</code></p>}
-          {puzzle.constraints && <p>{puzzle.constraints}</p>}
-        </div>
+      {(examples.length > 0 || puzzle.constraints) && <details>
+        <summary>{examples.length === 1 ? 'Example' : 'Examples'}{puzzle.constraints ? ' and constraints' : ''}</summary>
+        {examples.map((example, index) => <div className="example" key={index}>
+          {examples.length > 1 && <h3>Example {index + 1}</h3>}
+          <p>Input <code>{example.input}</code></p>
+          <p>Expected <code>{example.output}</code></p>
+          {example.explanation && <p>{example.explanation}</p>}
+        </div>)}
+        {puzzle.constraints && <p className="example">{puzzle.constraints}</p>}
       </details>}
     </section>
     {puzzle.startingFeedback && <details className="starting-case">

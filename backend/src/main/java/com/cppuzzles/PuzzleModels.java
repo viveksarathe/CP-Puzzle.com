@@ -12,12 +12,14 @@ public final class PuzzleModels {
     public record Block(String id, String name, String description, String input,
                         String output, String note, String code) {}
     public record Choice(String id, String text) {}
+    public record Example(String input, String output, String explanation) {}
     public record Summary(String id, int version, String title, String topic,
                           String difficulty, Type type) {}
     public record Puzzle(String id, int version, String title, String topic, String difficulty,
                          Type type, String statement, String constraints, String input, String output,
                          List<Block> blocks, List<String> initialPlan, String claim,
-                         List<Choice> verdicts, List<Choice> evidence, Feedback startingFeedback) {}
+                         List<Choice> verdicts, List<Choice> evidence, Feedback startingFeedback,
+                         List<Example> examples) {}
     public record Answer(Integer version, List<String> blockIds, String verdict, String evidenceId) {}
     public record Feedback(Verdict verdict, String message, String input, String actual, String expected) {}
     public record Wrong(List<String> plan, String message, String input, String actual, String expected) {}

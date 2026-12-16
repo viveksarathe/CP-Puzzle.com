@@ -24,6 +24,7 @@ interface Progress {
 }
 
 const emptyProgress: Progress = { rounds: 0, solved: 0, first: 0 };
+const difficulties = ['Easy', 'Medium', 'Hard'];
 
 function randomOrder<T>(items: T[]): T[] {
   const ordered = [...items];
@@ -91,6 +92,7 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
 
   useEffect(() => {
     if (initialPuzzle) openPuzzle(initialPuzzle);
+    else if (initialView === 'library') loadCatalog('library');
   }, []);
 
   function begin(topic?: string) {
@@ -106,7 +108,7 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
     });
   }
 
-  function loadCatalog(next: 'topics') {
+  function loadCatalog(next: 'topics' | 'library') {
     void run(async () => {
       setView(next);
       setCatalog(await api<Summary[]>('/puzzles'));
@@ -173,6 +175,7 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
       </section>
       <div className="menu section-gap">
         <Tile title="Quick Play" subtitle="Three puzzles · No timer" symbol="{ }" action={() => begin()} disabled={busy}/>
+        <Tile title="Browse puzzles" subtitle="Pick an Easy, Medium, or Hard puzzle" symbol="▦" action={() => loadCatalog('library')} disabled={busy}/>
         <Tile title="Practice by topic" subtitle="Pick one puzzle to work through" symbol="▤" action={() => loadCatalog('topics')} disabled={busy}/>
       </div>
       {puzzle && <button className="primary wide section-gap" disabled={busy} onClick={() => go('play')}>Resume puzzle</button>}
@@ -188,12 +191,26 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
       <button className="primary wide section-gap" disabled={busy} onClick={() => mode === 'quick' ? begin() : loadCatalog('topics')}>
         {mode === 'quick' ? 'Start round' : 'Choose topic'}
       </button>
+      <div className="menu">
+        <Tile title="Browse puzzles" subtitle="Choose an individual puzzle by difficulty" symbol="▦"
+          disabled={busy} action={() => loadCatalog('library')}/>
+      </div>
     </>}
     {view === 'topics' && <>
       <h1 tabIndex={-1}>Practice by topic</h1>
       <div className="menu section-gap">{[...new Set(catalog.map(item => item.topic))].sort().map(topic => <Tile key={topic} title={topic} subtitle="Start one puzzle"
         symbol="▤" disabled={busy} action={() => begin(topic)}/>)}</div>
       {!busy && !catalog.length && <button className="secondary" onClick={() => loadCatalog('topics')}>Reload topics</button>}
+    </>}
+    {view === 'library' && <>
+      <h1 tabIndex={-1}>Browse puzzles</h1>
+      {catalog.length > 0 && difficulties.map(difficulty => <section key={difficulty} className="section-gap">
+        <h2>{difficulty}</h2>
+        <div className="menu">{catalog.filter(item => item.difficulty === difficulty).map(item =>
+          <Tile key={item.id} title={item.title} subtitle={item.topic} symbol="{ }" disabled={busy}
+            action={() => openPuzzle(item.id)}/>)}</div>
+      </section>)}
+      {!busy && !catalog.length && <button className="secondary" onClick={() => loadCatalog('library')}>Reload puzzles</button>}
     </>}
     {view === 'progress' && <>
       <h1 tabIndex={-1}>Your progress</h1><p className="lede">Practice on this device.</p>

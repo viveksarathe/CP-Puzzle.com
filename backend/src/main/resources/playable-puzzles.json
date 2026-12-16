@@ -1,0 +1,1384 @@
+[
+  {
+    "puzzle": {
+      "id": "freezing-readings",
+      "version": 1,
+      "title": "Below Freezing",
+      "topic": "Arrays",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "A weather station records one temperature per hour in whole degrees Celsius. Return how many hours were below freezing. An hour counts when its reading is strictly below 0°C.",
+      "constraints": "The list can be empty. Count each hourly reading separately, even if several readings have the same temperature.",
+      "input": "[3, -2, 0, -2]",
+      "output": "2",
+      "examples": [
+        {
+          "input": "[3, -2, 0, -2]",
+          "output": "2",
+          "explanation": "Both occurrences of -2 count. Zero and 3 are outside the target range."
+        },
+        {
+          "input": "[0, 0, 4]",
+          "output": "0",
+          "explanation": "None of the readings is strictly below zero."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "The station recorded no hours."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "at-most",
+          "name": "keepZeroOrBelow",
+          "description": "Keep readings of zero and below.",
+          "input": "A list of integers.",
+          "output": "A list of integers in their original relative order.",
+          "note": "Keep readings of zero and below.",
+          "code": "std::vector<int> keepZeroOrBelow(std::vector<int> readings) {\n    std::erase_if(readings, [](int reading) { return reading > 0; });\n    return readings;\n}"
+        },
+        {
+          "id": "count",
+          "name": "countReadings",
+          "description": "Count the remaining readings.",
+          "input": "A list of integers.",
+          "output": "The number of readings.",
+          "note": "Each element counts once, including repeated values.",
+          "code": "std::size_t countReadings(const std::vector<int>& readings) {\n    return readings.size();\n}"
+        },
+        {
+          "id": "below",
+          "name": "keepBelowZero",
+          "description": "Keep readings strictly below zero.",
+          "input": "A list of integers.",
+          "output": "A list of integers in their original relative order.",
+          "note": "Keep readings strictly below zero.",
+          "code": "std::vector<int> keepBelowZero(std::vector<int> readings) {\n    std::erase_if(readings, [](int reading) { return reading >= 0; });\n    return readings;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "below",
+          "count"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "at-most",
+            "count"
+          ],
+          "input": "[0, -1]",
+          "actual": "2",
+          "expected": "1",
+          "message": "Zero is at the freezing point. The puzzle counts only readings below it."
+        }
+      ],
+      "explanation": "Filter out zero and positive readings, then count each remaining reading."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "robot-distance",
+      "version": 1,
+      "title": "Robot Walk",
+      "topic": "Arrays",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "A robot moves along a straight line. Each signed displacement describes one move. Positive means right, negative means left, and zero means the robot stayed still. Find the total distance the robot traveled across all its moves. Count every step in either direction.",
+      "constraints": "There are at most 100 moves. Each displacement is between -1,000 and 1,000. An empty list means the robot did not move.",
+      "input": "[4, -3, 2]",
+      "output": "9",
+      "examples": [
+        {
+          "input": "[4, -3, 2]",
+          "output": "9",
+          "explanation": "The robot travels 4, then 3, then 2 units."
+        },
+        {
+          "input": "[5, -5]",
+          "output": "10",
+          "explanation": "The robot returns to where it started after traveling ten units."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "There are no moves to add."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "sum",
+          "name": "sumMoves",
+          "description": "Add all the supplied move values.",
+          "input": "A list of integers.",
+          "output": "One total.",
+          "note": "A negative value reduces the total.",
+          "code": "long long sumMoves(const std::vector<int>& moves) {\n    return std::accumulate(moves.begin(), moves.end(), 0LL);\n}"
+        },
+        {
+          "id": "signed",
+          "name": "keepSignedMoves",
+          "description": "Keep the original signed displacements.",
+          "input": "A list of integers.",
+          "output": "A list of integers in their original relative order.",
+          "note": "Left movements stay negative.",
+          "code": "std::vector<int> keepSignedMoves(std::vector<int> moves) {\n    return moves;\n}"
+        },
+        {
+          "id": "magnitudes",
+          "name": "toMoveMagnitudes",
+          "description": "Convert each displacement to a distance.",
+          "input": "A list of integers.",
+          "output": "One nonnegative distance per move.",
+          "note": "Both movement directions contribute their magnitude.",
+          "code": "std::vector<int> toMoveMagnitudes(std::vector<int> moves) {\n    for (int& move : moves) {\n        move = std::abs(move);\n    }\n    return moves;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "magnitudes",
+          "sum"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "signed",
+            "sum"
+          ],
+          "input": "[5, -5]",
+          "actual": "0",
+          "expected": "10",
+          "message": "Adding signed changes walks the robot back to the origin. Its total traveled distance is ten."
+        }
+      ],
+      "explanation": "Take the magnitude of every displacement and add the distances."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "first-passing-score",
+      "version": 1,
+      "title": "First Passing Score",
+      "topic": "Edge cases",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "Scores are listed in the order they were submitted. You are also given the passing score. Return the value of the first submitted score that passes. A score equal to the passing score passes. If nobody passes, return -1.",
+      "constraints": "Scores and the passing score are integers from 0 to 100. The list can be empty or contain repeated scores.",
+      "input": "Scores [4, 7, 9], passing score 6",
+      "output": "7",
+      "examples": [
+        {
+          "input": "Scores [4, 7, 9], passing score 6",
+          "output": "7",
+          "explanation": "Seven is the first score to meet the threshold."
+        },
+        {
+          "input": "Scores [6, 10], passing score 6",
+          "output": "6",
+          "explanation": "A score of exactly six passes."
+        },
+        {
+          "input": "Scores [2, 5], passing score 6",
+          "output": "-1",
+          "explanation": "Neither score passes."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "above",
+          "name": "keepScoresAboveThreshold",
+          "description": "Keep scores strictly above the passing score.",
+          "input": "An ordered score list and the passing score.",
+          "output": "The matching scores in their original relative order.",
+          "note": "Keep scores strictly above the passing score.",
+          "code": "std::vector<int> keepScoresAboveThreshold(std::vector<int> scores, int passingScore) {\n    std::erase_if(scores, [passingScore](int score) { return score <= passingScore; });\n    return scores;\n}"
+        },
+        {
+          "id": "passing",
+          "name": "keepPassingScores",
+          "description": "Keep scores at or above the passing score.",
+          "input": "An ordered score list and the passing score.",
+          "output": "The matching scores in their original relative order.",
+          "note": "Keep scores at or above the passing score.",
+          "code": "std::vector<int> keepPassingScores(std::vector<int> scores, int passingScore) {\n    std::erase_if(scores, [passingScore](int score) { return score < passingScore; });\n    return scores;\n}"
+        },
+        {
+          "id": "first",
+          "name": "readFirstScoreOrMinusOne",
+          "description": "Read the first remaining score.",
+          "input": "A list of integers.",
+          "output": "The first score, or -1 when the list is empty.",
+          "note": "The original submission order determines which score is first.",
+          "code": "int readFirstScoreOrMinusOne(const std::vector<int>& scores) {\n    return scores.empty() ? -1 : scores.front();\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "passing",
+          "first"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "above",
+            "first"
+          ],
+          "input": "Scores [6, 10], passing score 6",
+          "actual": "10",
+          "expected": "6",
+          "message": "The score equal to the threshold was incorrectly skipped."
+        }
+      ],
+      "explanation": "Keep scores at or above the passing score, retain their order, and read the first remaining score."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "last-bus",
+      "version": 1,
+      "title": "Last Bus",
+      "topic": "Arrays",
+      "difficulty": "Easy",
+      "type": "REPAIR",
+      "statement": "A bus timetable lists departure times as minutes after midnight. The entries can arrive out of time order. Return the latest departure time of the day. Several buses can share the same departure time.",
+      "constraints": "The list contains at least one departure. Every time is between 0 and 1,439.",
+      "input": "[520, 480, 505]",
+      "output": "520",
+      "examples": [
+        {
+          "input": "[520, 480, 505]",
+          "output": "520",
+          "explanation": "The bus at minute 520 departs after both other buses."
+        },
+        {
+          "input": "[0]",
+          "output": "0",
+          "explanation": "The only bus departs at midnight."
+        },
+        {
+          "input": "[600, 450, 600]",
+          "output": "600",
+          "explanation": "Both buses at minute 600 share the latest time."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "descending",
+          "name": "sortDeparturesLateToEarly",
+          "description": "Sort latest departures first.",
+          "input": "A list of integers.",
+          "output": "Departure times in decreasing order.",
+          "note": "Shared departure times remain as separate entries.",
+          "code": "std::vector<int> sortDeparturesLateToEarly(std::vector<int> times) {\n    std::sort(times.begin(), times.end(), std::greater<int>{});\n    return times;\n}"
+        },
+        {
+          "id": "ascending",
+          "name": "sortDeparturesEarlyToLate",
+          "description": "Sort earliest departures first.",
+          "input": "A list of integers.",
+          "output": "Departure times in increasing order.",
+          "note": "Shared departure times remain as separate entries.",
+          "code": "std::vector<int> sortDeparturesEarlyToLate(std::vector<int> times) {\n    std::sort(times.begin(), times.end());\n    return times;\n}"
+        },
+        {
+          "id": "last",
+          "name": "readLastDeparture",
+          "description": "Read the final departure in the current list.",
+          "input": "A nonempty time list.",
+          "output": "The final departure time.",
+          "note": "The function uses the list order it receives.",
+          "code": "int readLastDeparture(const std::vector<int>& times) {\n    return times.back();\n}"
+        }
+      ],
+      "initialPlan": [
+        "descending",
+        "last"
+      ],
+      "startingFeedback": {
+        "verdict": "KNOWN_WRONG",
+        "input": "[520, 480, 505]",
+        "actual": "480",
+        "expected": "520",
+        "message": "With the latest departure first, the last entry is the earliest departure."
+      }
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "ascending",
+          "last"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "descending",
+            "last"
+          ],
+          "input": "[520, 480, 505]",
+          "actual": "480",
+          "expected": "520",
+          "message": "With the latest departure first, the last entry is the earliest departure."
+        }
+      ],
+      "explanation": "Put the earliest departures first so the final position holds a latest departure."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "reversing-the-scores",
+      "version": 1,
+      "title": "Reverse the Scores",
+      "topic": "Arrays",
+      "difficulty": "Easy",
+      "type": "PROVE_OR_BREAK",
+      "statement": "A list contains one score per player. The goal is to find the highest score, even if several players share it. Decide whether reversing the list can change that highest score. Pick the reason that applies to every valid list.",
+      "constraints": "The list contains at least one integer score. Reversing means reading the same entries from the last position to the first.",
+      "input": "[2, 9, 4]",
+      "output": "9",
+      "examples": [
+        {
+          "input": "[2, 9, 4]",
+          "output": "9",
+          "explanation": "The highest score in the original list is 9."
+        },
+        {
+          "input": "[8]",
+          "output": "8",
+          "explanation": "A single player supplies the highest score."
+        },
+        {
+          "input": "[6, 1, 6]",
+          "output": "6",
+          "explanation": "Two players share the highest score of 6."
+        }
+      ],
+      "claim": "Reversing a list of scores leaves its highest score unchanged.",
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "Prove"
+        },
+        {
+          "id": "break",
+          "text": "Break"
+        }
+      ],
+      "evidence": [
+        {
+          "id": "position",
+          "text": "The largest score must already be in the middle."
+        },
+        {
+          "id": "same-values",
+          "text": "Every score still appears after reversal, so the same highest value remains."
+        },
+        {
+          "id": "first",
+          "text": "The reversed list always begins with the highest score."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "prove",
+          "evidenceId": "same-values"
+        }
+      ],
+      "wrong": [],
+      "explanation": "Reversal changes positions only. A score that was highest still occurs, and no larger score can appear."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "meetings",
+      "version": 2,
+      "title": "Maximum Meetings",
+      "topic": "Greedy",
+      "difficulty": "Medium",
+      "type": "BUILD",
+      "statement": "You’re given a list of meetings, each with a start time and an end time. Your goal is to attend as many meetings as possible.\n\nTo attend a meeting, you must be there for its entire duration. You can skip any meeting, and there’s no travel time between meetings. If one meeting ends at the exact time another starts, you can attend both. For example, [1, 3] and [3, 5] fit together, while [1, 3] and [2, 5] overlap.\n\nReturn the maximum number of meetings you can attend. If the list is empty, return 0.",
+      "constraints": "The meetings can appear in any order. Every meeting has an integer start time strictly before its end time.",
+      "input": "[[5, 7], [1, 3], [3, 5], [2, 6]]",
+      "output": "3",
+      "examples": [
+        {
+          "input": "[[5, 7], [1, 3], [3, 5], [2, 6]]",
+          "output": "3",
+          "explanation": "Attend [1, 3], [3, 5], and [5, 7]. Each meeting begins as the previous one ends."
+        },
+        {
+          "input": "[[0, 9], [1, 3], [4, 6]]",
+          "output": "2",
+          "explanation": "The two short meetings fit together. The long meeting overlaps both."
+        },
+        {
+          "input": "[[1, 6], [2, 5], [3, 4]]",
+          "output": "1",
+          "explanation": "All three overlap between 3 and 4, so you can attend only one."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "There are no meetings to attend."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "pick",
+          "name": "selectNonOverlappingMeetingsInOrder",
+          "description": "Keep meetings that fit, in list order.",
+          "input": "Meetings in the order to consider them.",
+          "output": "A list of selected meetings.",
+          "note": "Keep each meeting whose start is at or after the end of the last selected meeting.",
+          "code": "using Meeting = std::pair<int, int>;\n\nstd::vector<Meeting> selectNonOverlappingMeetingsInOrder(const std::vector<Meeting>& meetings) {\n    std::vector<Meeting> selected;\n    for (const Meeting& meeting : meetings) {\n        if (selected.empty() || meeting.first >= selected.back().second) {\n            selected.push_back(meeting);\n        }\n    }\n    return selected;\n}"
+        },
+        {
+          "id": "start",
+          "name": "sortMeetingsByStartTime",
+          "description": "Put earlier start times first, breaking ties by end time.",
+          "input": "A list of (start, end) meeting times.",
+          "output": "The same meetings in the stated order.",
+          "note": "Put earlier start times first, breaking ties by end time.",
+          "code": "using Meeting = std::pair<int, int>;\n\nstd::vector<Meeting> sortMeetingsByStartTime(std::vector<Meeting> meetings) {\n    std::sort(meetings.begin(), meetings.end());\n    return meetings;\n}"
+        },
+        {
+          "id": "count",
+          "name": "countIntervals",
+          "description": "Count every current interval.",
+          "input": "A list of meeting intervals.",
+          "output": "The number of entries.",
+          "note": "Each entry counts once. The function only reads the list length.",
+          "code": "using Meeting = std::pair<int, int>;\n\nstd::size_t countIntervals(const std::vector<Meeting>& intervals) {\n    return intervals.size();\n}"
+        },
+        {
+          "id": "short",
+          "name": "sortMeetingsByDuration",
+          "description": "Put shorter meetings first, breaking ties by start time.",
+          "input": "A list of (start, end) meeting times.",
+          "output": "The same meetings in the stated order.",
+          "note": "Put shorter meetings first, breaking ties by start time.",
+          "code": "using Meeting = std::pair<int, int>;\n\nstd::vector<Meeting> sortMeetingsByDuration(std::vector<Meeting> meetings) {\n    std::sort(meetings.begin(), meetings.end(), [](auto a, auto b) {\n        const long long aLength = 1LL * a.second - a.first;\n        const long long bLength = 1LL * b.second - b.first;\n        return std::tie(aLength, a.first) < std::tie(bLength, b.first);\n    });\n    return meetings;\n}"
+        },
+        {
+          "id": "end",
+          "name": "sortMeetingsByEndTime",
+          "description": "Put earlier end times first, breaking ties by start time.",
+          "input": "A list of (start, end) meeting times.",
+          "output": "The same meetings in the stated order.",
+          "note": "Put earlier end times first, breaking ties by start time.",
+          "code": "using Meeting = std::pair<int, int>;\n\nstd::vector<Meeting> sortMeetingsByEndTime(std::vector<Meeting> meetings) {\n    std::sort(meetings.begin(), meetings.end(), [](auto a, auto b) {\n        return std::tie(a.second, a.first) < std::tie(b.second, b.first);\n    });\n    return meetings;\n}"
+        },
+        {
+          "id": "merge",
+          "name": "mergeOverlappingIntervals",
+          "description": "Combine intervals that overlap.",
+          "input": "Meeting intervals in any order.",
+          "output": "A list of covered time spans in start-time order.",
+          "note": "Intervals that only touch remain separate.",
+          "code": "using Meeting = std::pair<int, int>;\n\nstd::vector<Meeting> mergeOverlappingIntervals(std::vector<Meeting> meetings) {\n    std::sort(meetings.begin(), meetings.end());\n    std::vector<Meeting> merged;\n    for (const Meeting& meeting : meetings) {\n        if (merged.empty() || meeting.first >= merged.back().second) {\n            merged.push_back(meeting);\n        } else {\n            merged.back().second = std::max(merged.back().second, meeting.second);\n        }\n    }\n    return merged;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "end",
+          "pick",
+          "count"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "start",
+            "pick",
+            "count"
+          ],
+          "input": "[[0, 10], [1, 2], [2, 3]]",
+          "actual": "1",
+          "expected": "2",
+          "message": "The earliest start belongs to a long meeting that blocks both touching short meetings."
+        },
+        {
+          "plan": [
+            "short",
+            "pick",
+            "count"
+          ],
+          "input": "[[0, 4], [3, 5], [4, 8]]",
+          "actual": "1",
+          "expected": "2",
+          "message": "The shortest meeting overlaps two meetings that fit together."
+        },
+        {
+          "plan": [
+            "pick",
+            "count"
+          ],
+          "input": "[[0, 10], [1, 2], [2, 3]]",
+          "actual": "1",
+          "expected": "2",
+          "message": "Scanning input order takes the long meeting first."
+        },
+        {
+          "plan": [
+            "count"
+          ],
+          "input": "[[0, 3], [1, 4]]",
+          "actual": "2",
+          "expected": "1",
+          "message": "Counting all meetings counts entries even when they overlap."
+        },
+        {
+          "plan": [
+            "merge",
+            "count"
+          ],
+          "input": "[[0, 2], [1, 3], [2, 4]]",
+          "actual": "1",
+          "expected": "2",
+          "message": "The merged span covers three meetings. Two touching meetings can still be attended."
+        }
+      ],
+      "explanation": "Choose the compatible meeting that finishes earliest to leave as much time as possible for later meetings."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "ranges",
+      "version": 2,
+      "title": "Fast Range Sums",
+      "topic": "Prefix sums",
+      "difficulty": "Medium",
+      "type": "BUILD",
+      "statement": "A row of numbered buckets holds signed values. Each query gives two zero-based indices, L and R. For each query, add the values from index L through index R, including both endpoints. Return one sum per query, in the order the queries were given.\n\nThe values stay fixed for all queries. With N values and Q queries, use O(N + Q) total work so the same values do not need to be added from scratch for every query.",
+      "constraints": "There can be up to 200,000 values and 200,000 queries. Each query has 0 ≤ L ≤ R < N. Values are integers from -1,000,000,000 to 1,000,000,000. Use 64-bit totals.",
+      "input": "Values [4, 1, 7, 2], queries [[1, 3], [0, 1]]",
+      "output": "[10, 5]",
+      "examples": [
+        {
+          "input": "Values [4, 1, 7, 2], queries [[1, 3], [0, 1]]",
+          "output": "[10, 5]",
+          "explanation": "The first query adds 1 + 7 + 2. The second adds 4 + 1."
+        },
+        {
+          "input": "Values [-2, 6, -3], queries [[0, 0], [0, 2]]",
+          "output": "[-2, 1]",
+          "explanation": "A query can select one value. The whole row sums to 1."
+        },
+        {
+          "input": "Values [5, -5, 4], queries []",
+          "output": "[]",
+          "explanation": "There are no requested ranges, so no sums are returned."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "scan",
+          "name": "sumEachRange",
+          "description": "Sum every range separately",
+          "input": "The array and valid zero-based inclusive queries [left, right].",
+          "output": "One sum per query, in the original query order.",
+          "note": "The loop revisits any values shared by different queries. For N values and Q queries, it can take O(N × Q) time.",
+          "code": "std::vector<long long> sumEachRange(\n    const std::vector<int>& values,\n    const std::vector<std::pair<int, int>>& queries\n) {\n    std::vector<long long> answers;\n    for (auto [left, right] : queries) {\n        long long sum = 0;\n        for (int i = left; i <= right; ++i) {\n            sum += values[i];\n        }\n        answers.push_back(sum);\n    }\n    return answers;\n}"
+        },
+        {
+          "id": "answer",
+          "name": "answerFromPrefix",
+          "description": "Use two prefix totals",
+          "input": "A prefix table and valid zero-based inclusive queries [left, right].",
+          "output": "One sum per query, in the original query order.",
+          "note": "Subtracting prefix[left] removes everything before the left boundary. Each query takes constant time after preprocessing.",
+          "code": "std::vector<long long> answerFromPrefix(\n    const std::vector<long long>& prefix,\n    const std::vector<std::pair<int, int>>& queries\n) {\n    std::vector<long long> answers;\n    for (auto [left, right] : queries) {\n        answers.push_back(prefix[right + 1] - prefix[left]);\n    }\n    return answers;\n}"
+        },
+        {
+          "id": "order",
+          "name": "sortValues",
+          "description": "Sort the array",
+          "input": "An array of values.",
+          "output": "A copy of those values sorted in ascending order.",
+          "note": "The query positions stay fixed. If sorting moves values, a query can select a different range of values.",
+          "code": "std::vector<int> sortValues(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        },
+        {
+          "id": "prefix",
+          "name": "buildPrefixSums",
+          "description": "Precompute cumulative totals",
+          "input": "The original array, in its original order.",
+          "output": "A table with one extra entry. prefix[i] is the sum of the first i values.",
+          "note": "The first entry is zero so queries starting at index 0 use the same formula. The separate query list stays available for the next block.",
+          "code": "std::vector<long long> buildPrefixSums(const std::vector<int>& values) {\n    std::vector<long long> prefix(values.size() + 1, 0);\n    for (std::size_t i = 0; i < values.size(); ++i) {\n        prefix[i + 1] = prefix[i] + values[i];\n    }\n    return prefix;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "prefix",
+          "answer"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "order",
+            "prefix",
+            "answer"
+          ],
+          "input": "Values [4, 1, 7, 2], query [0, 1]",
+          "actual": "[3]",
+          "expected": "[5]",
+          "message": "Sorting changes which buckets the fixed query indices point to."
+        },
+        {
+          "plan": [
+            "scan"
+          ],
+          "message": "Scanning from scratch can take N × Q value visits when every query covers the whole row. Reuse work across queries."
+        }
+      ],
+      "explanation": "Maintain a cumulative sum with an extra leading zero. Subtract the sum strictly before L from the sum through R."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "routes",
+      "version": 2,
+      "title": "Cheapest Route",
+      "topic": "Graphs",
+      "difficulty": "Medium",
+      "type": "BUILD",
+      "statement": "You have a map of one-way roads. Each road is given as [from, to, cost], with a cost of zero or more. To travel a route, add the costs of every road you use. Return the cheapest total cost to get from the starting vertex S to the target vertex T. Return -1 if no route reaches T.\n\nYou can stay in place at cost 0 when S and T are the same vertex. Several roads may connect the same pair of vertices.",
+      "constraints": "Vertex IDs run from 0 to N − 1. There is at least one vertex. Road costs are nonnegative integers.",
+      "input": "N=3, roads [[0, 2, 8], [0, 1, 2], [1, 2, 3]], S=0, T=2",
+      "output": "5",
+      "examples": [
+        {
+          "input": "N=3, roads [[0, 2, 8], [0, 1, 2], [1, 2, 3]], S=0, T=2",
+          "output": "5",
+          "explanation": "Two roads through vertex 1 cost 2 + 3, cheaper than the direct road."
+        },
+        {
+          "input": "N=2, roads [[1, 0, 4]], S=0, T=1",
+          "output": "-1",
+          "explanation": "The only road goes toward the starting vertex."
+        },
+        {
+          "input": "N=1, roads [], S=0, T=0",
+          "output": "0",
+          "explanation": "You are already at the target."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "extract",
+          "name": "readTargetDistance",
+          "description": "Return one distance",
+          "input": "A distance table and a valid target vertex.",
+          "output": "The distance stored at the target, including -1 for unreachable.",
+          "note": "The previous block determines whether the table measures hops or total cost. This block simply reads the selected entry.",
+          "code": "long long readTargetDistance(\n    const std::vector<long long>& distance, int target\n) {\n    return distance[target];\n}"
+        },
+        {
+          "id": "bfs",
+          "name": "runBfs",
+          "description": "Minimize the number of edges",
+          "input": "An adjacency list and a valid starting vertex.",
+          "output": "The minimum number of edges from the start to each vertex, or -1 if unreachable.",
+          "note": "Every edge contributes exactly one step. Its stored weight does not affect BFS.",
+          "code": "using Graph = std::vector<std::vector<std::pair<int, int>>>;\n\nstd::vector<long long> runBfs(const Graph& graph, int start) {\n    std::vector<long long> distance(graph.size(), -1);\n    std::queue<int> pending;\n    distance[start] = 0;\n    pending.push(start);\n    while (!pending.empty()) {\n        int vertex = pending.front();\n        pending.pop();\n        for (const auto& edge : graph[vertex]) {\n            int next = edge.first;\n            if (distance[next] != -1) continue;\n            distance[next] = distance[vertex] + 1;\n            pending.push(next);\n        }\n    }\n    return distance;\n}"
+        },
+        {
+          "id": "adj",
+          "name": "buildAdjacencyList",
+          "description": "Group outgoing edges",
+          "input": "A vertex count and directed edges (from, to, weight), using zero-based vertex IDs.",
+          "output": "An outgoing edge list per vertex. Entries are stored as (to, weight).",
+          "note": "A directed edge is stored only at its starting vertex. Duplicate edges are preserved.",
+          "code": "using Graph = std::vector<std::vector<std::pair<int, int>>>;\n\nGraph buildAdjacencyList(\n    int n, const std::vector<std::tuple<int, int, int>>& edges\n) {\n    Graph graph(n);\n    for (auto [from, to, weight] : edges) {\n        graph[from].push_back({to, weight});\n    }\n    return graph;\n}"
+        },
+        {
+          "id": "dijkstra",
+          "name": "runDijkstra",
+          "description": "Minimize the total weight",
+          "input": "An adjacency list with nonnegative edge weights and a valid starting vertex.",
+          "output": "The minimum total cost from the start to each vertex, or -1 if unreachable.",
+          "note": "The priority queue explores the cheapest distance found so far. It skips older entries when a cheaper path to the same vertex has already been found.",
+          "code": "using Graph = std::vector<std::vector<std::pair<int, int>>>;\n\nstd::vector<long long> runDijkstra(const Graph& graph, int start) {\n    using Entry = std::pair<long long, int>;\n    std::priority_queue<Entry, std::vector<Entry>, std::greater<Entry>> pending;\n    std::vector<long long> distance(graph.size(), -1);\n    distance[start] = 0;\n    pending.push({0, start});\n    while (!pending.empty()) {\n        auto [cost, vertex] = pending.top();\n        pending.pop();\n        if (cost != distance[vertex]) continue;\n        for (auto [next, weight] : graph[vertex]) {\n            long long candidate = cost + weight;\n            if (distance[next] != -1 && candidate >= distance[next]) continue;\n            distance[next] = candidate;\n            pending.push({candidate, next});\n        }\n    }\n    return distance;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "adj",
+          "dijkstra",
+          "extract"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "adj",
+            "bfs",
+            "extract"
+          ],
+          "input": "N=3, roads [[0, 2, 8], [0, 1, 2], [1, 2, 3]], S=0, T=2",
+          "actual": "1",
+          "expected": "5",
+          "message": "Breadth-first search reports the fewest roads. That count is not the road cost."
+        }
+      ],
+      "explanation": "Build the outgoing-road lists and use Dijkstra to track total cost. Read the resulting distance for T."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "closest-temperatures",
+      "version": 1,
+      "title": "Closest Temperatures",
+      "topic": "Greedy",
+      "difficulty": "Medium",
+      "type": "BUILD",
+      "statement": "Two different sensors can report the same temperature. You are given one integer reading per sensor. Pick two different sensors whose readings are as close as possible and return the absolute difference between those two values. List position does not restrict which two sensors you can pick.",
+      "constraints": "There are at least two sensors. Readings can be negative. Equal readings from two different sensors give a difference of zero.",
+      "input": "[8, 1, 10]",
+      "output": "2",
+      "examples": [
+        {
+          "input": "[8, 1, 10]",
+          "output": "2",
+          "explanation": "The closest readings are 8 and 10, even though they are separated in the input."
+        },
+        {
+          "input": "[4, -2, 4]",
+          "output": "0",
+          "explanation": "The first and third readings are equal."
+        },
+        {
+          "input": "[-6, -1]",
+          "output": "5",
+          "explanation": "There are just two sensors and their absolute difference is 5."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "original",
+          "name": "keepOriginalOrder",
+          "description": "Keep every value at its current position.",
+          "input": "A list of integers.",
+          "output": "The same values in the stated order.",
+          "note": "Keep every value at its current position.",
+          "code": "std::vector<int> keepOriginalOrder(std::vector<int> values) {\n    \n    return values;\n}"
+        },
+        {
+          "id": "ascending",
+          "name": "sortValuesIncreasing",
+          "description": "Arrange values from smallest to largest.",
+          "input": "A list of integers.",
+          "output": "The same values in the stated order.",
+          "note": "Arrange values from smallest to largest.",
+          "code": "std::vector<int> sortValuesIncreasing(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        },
+        {
+          "id": "neighbor",
+          "name": "smallestNeighborGap",
+          "description": "Find the smallest gap between neighboring entries.",
+          "input": "At least two ordered readings.",
+          "output": "The smallest absolute difference of two neighboring entries.",
+          "note": "Only consecutive entries in the input list are compared.",
+          "code": "long long smallestNeighborGap(const std::vector<int>& readings) {\n    long long best = std::numeric_limits<long long>::max();\n    for (std::size_t i = 1; i < readings.size(); ++i) {\n        best = std::min(best, std::abs(1LL * readings[i] - readings[i - 1]));\n    }\n    return best;\n}"
+        },
+        {
+          "id": "descending",
+          "name": "sortValuesDecreasing",
+          "description": "Arrange values from largest to smallest.",
+          "input": "A list of integers.",
+          "output": "The same values in the stated order.",
+          "note": "Arrange values from largest to smallest.",
+          "code": "std::vector<int> sortValuesDecreasing(std::vector<int> values) {\n    std::sort(values.begin(), values.end(), std::greater<int>{});\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "ascending",
+          "neighbor"
+        ],
+        [
+          "descending",
+          "neighbor"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "original",
+            "neighbor"
+          ],
+          "input": "[8, 1, 10]",
+          "actual": "7",
+          "expected": "2",
+          "message": "The closest pair is separated by another reading in the original list."
+        }
+      ],
+      "explanation": "In sorted order, a minimum gap always occurs between neighbors. Either sorting direction preserves those neighboring gaps."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "pair-snack-stalls",
+      "version": 1,
+      "title": "Pair the Snack Stalls",
+      "topic": "Greedy",
+      "difficulty": "Medium",
+      "type": "REPAIR",
+      "statement": "Each stall has an integer stock of snack boxes. Pair all the stalls, using every stall exactly once. Each pair can sell as many bundle deals as the smaller stock in that pair. Return the largest total number of bundles across all the pairs.\n\nFor example, a pair with stocks 2 and 5 can sell two bundles. Each bundle uses one box from each stall in its pair.",
+      "constraints": "There is an even number of stalls. Stock counts are nonnegative and can repeat. Zero stalls give a total of zero bundles.",
+      "input": "[1, 8, 2, 9]",
+      "output": "9",
+      "examples": [
+        {
+          "input": "[1, 8, 2, 9]",
+          "output": "9",
+          "explanation": "Pair stocks 1 and 2 for one bundle, and 8 and 9 for eight."
+        },
+        {
+          "input": "[0, 3]",
+          "output": "0",
+          "explanation": "The only pair has one empty stall."
+        },
+        {
+          "input": "[2, 2, 2, 2]",
+          "output": "4",
+          "explanation": "Both pairs can sell two bundles."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "original",
+          "name": "keepOriginalOrder",
+          "description": "Keep every value at its current position.",
+          "input": "A list of integers.",
+          "output": "The same values in the stated order.",
+          "note": "Keep every value at its current position.",
+          "code": "std::vector<int> keepOriginalOrder(std::vector<int> values) {\n    \n    return values;\n}"
+        },
+        {
+          "id": "ascending",
+          "name": "sortValuesIncreasing",
+          "description": "Arrange values from smallest to largest.",
+          "input": "A list of integers.",
+          "output": "The same values in the stated order.",
+          "note": "Arrange values from smallest to largest.",
+          "code": "std::vector<int> sortValuesIncreasing(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        },
+        {
+          "id": "descending",
+          "name": "sortValuesDecreasing",
+          "description": "Arrange values from largest to smallest.",
+          "input": "A list of integers.",
+          "output": "The same values in the stated order.",
+          "note": "Arrange values from largest to smallest.",
+          "code": "std::vector<int> sortValuesDecreasing(std::vector<int> values) {\n    std::sort(values.begin(), values.end(), std::greater<int>{});\n    return values;\n}"
+        },
+        {
+          "id": "pair",
+          "name": "sumBundleCapacity",
+          "description": "Pair neighbors and add each pair’s smaller stock.",
+          "input": "An even-length stock list.",
+          "output": "The total number of bundles for that order.",
+          "note": "Pairs use positions (0, 1), (2, 3), and so on.",
+          "code": "long long sumBundleCapacity(const std::vector<int>& stock) {\n    long long total = 0;\n    for (std::size_t i = 0; i < stock.size(); i += 2) {\n        total += std::min(stock[i], stock[i + 1]);\n    }\n    return total;\n}"
+        }
+      ],
+      "initialPlan": [
+        "original",
+        "pair"
+      ],
+      "startingFeedback": {
+        "verdict": "KNOWN_WRONG",
+        "input": "[1, 8, 2, 9]",
+        "actual": "3",
+        "expected": "9",
+        "message": "The current pairs waste both large stocks by matching them with small ones."
+      }
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "ascending",
+          "pair"
+        ],
+        [
+          "descending",
+          "pair"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "original",
+            "pair"
+          ],
+          "input": "[1, 8, 2, 9]",
+          "actual": "3",
+          "expected": "9",
+          "message": "The current pairs waste both large stocks by matching them with small ones."
+        }
+      ],
+      "explanation": "Pair adjacent sorted stocks. The two smallest can always be paired together without decreasing the total, and repeating that choice yields the maximum."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "longest-snack-run",
+      "version": 1,
+      "title": "Longest Snack Run",
+      "topic": "Sliding window",
+      "difficulty": "Hard",
+      "type": "REPAIR",
+      "statement": "Snacks are arranged in a row with one price per position. Choose one uninterrupted stretch of snacks without exceeding your budget. Return the largest number of snacks you can buy in a single stretch. You may start and end anywhere, and you can buy nothing if every snack costs too much.\n\nThe starting plan follows a window with a left and right end. It adds each next price on the right. When the total exceeds the budget, decide what should happen to the left end before recording the window length.",
+      "constraints": "Prices and the budget are nonnegative integers. The row may be empty. A total equal to the budget is allowed.",
+      "input": "Prices [2, 3, 1, 1], budget 5",
+      "output": "3",
+      "examples": [
+        {
+          "input": "Prices [2, 3, 1, 1], budget 5",
+          "output": "3",
+          "explanation": "The last three snacks cost 3 + 1 + 1 = 5."
+        },
+        {
+          "input": "Prices [6, 4], budget 3",
+          "output": "0",
+          "explanation": "Neither snack fits the budget on its own."
+        },
+        {
+          "input": "Prices [0, 0, 4, 0], budget 0",
+          "output": "2",
+          "explanation": "The first two zero-price snacks form the longest affordable stretch."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "restart",
+          "name": "restartAtCurrentSnack",
+          "description": "Drop the earlier window whenever it exceeds the budget.",
+          "input": "The ordered prices and a budget.",
+          "output": "One recorded window length per right endpoint.",
+          "note": "After an overflow, the current snack is kept by itself if affordable.",
+          "code": "std::vector<int> restartAtCurrentSnack(const std::vector<int>& prices, long long budget) {\n    std::vector<int> lengths;\n    long long total = 0;\n    int length = 0;\n    for (int price : prices) {\n        total += price;\n        ++length;\n        if (total > budget) {\n            total = price <= budget ? price : 0;\n            length = price <= budget ? 1 : 0;\n        }\n        lengths.push_back(length);\n    }\n    return lengths;\n}"
+        },
+        {
+          "id": "shrink",
+          "name": "shrinkUntilAffordable",
+          "description": "Remove leftmost prices until the current window fits.",
+          "input": "Ordered nonnegative prices and a nonnegative budget.",
+          "output": "One affordable window length per right endpoint.",
+          "note": "When a price is too high on its own, the recorded length for that endpoint is zero.",
+          "code": "std::vector<int> shrinkUntilAffordable(const std::vector<int>& prices, long long budget) {\n    std::vector<int> lengths;\n    long long total = 0;\n    std::size_t left = 0;\n    for (std::size_t right = 0; right < prices.size(); ++right) {\n        total += prices[right];\n        while (total > budget) {\n            total -= prices[left++];\n        }\n        lengths.push_back(static_cast<int>(right + 1 - left));\n    }\n    return lengths;\n}"
+        },
+        {
+          "id": "max",
+          "name": "readLongestWindow",
+          "description": "Read the largest recorded window length.",
+          "input": "A list of affordable window lengths.",
+          "output": "The maximum length, or zero if none were recorded.",
+          "note": "Each recorded length is a candidate run.",
+          "code": "int readLongestWindow(const std::vector<int>& lengths) {\n    return lengths.empty() ? 0 : *std::max_element(lengths.begin(), lengths.end());\n}"
+        }
+      ],
+      "initialPlan": [
+        "restart",
+        "max"
+      ],
+      "startingFeedback": {
+        "verdict": "KNOWN_WRONG",
+        "input": "Prices [2, 3, 1, 1], budget 5",
+        "actual": "2",
+        "expected": "3",
+        "message": "When the first three prices total 6, removing only the first snack is enough. Restarting drops the 3 as well and misses the best stretch."
+      }
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "shrink",
+          "max"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "restart",
+            "max"
+          ],
+          "input": "Prices [2, 3, 1, 1], budget 5",
+          "actual": "2",
+          "expected": "3",
+          "message": "When the first three prices total 6, removing only the first snack is enough. Restarting drops the 3 as well and misses the best stretch."
+        }
+      ],
+      "explanation": "Extend the window to the right and remove only as many prices from the left as needed. With nonnegative prices, the first affordable window found this way is the longest window ending at that right endpoint."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "exact-ledger-slices",
+      "version": 1,
+      "title": "Exact Balance Streaks",
+      "topic": "Prefix sums",
+      "difficulty": "Hard",
+      "type": "BUILD",
+      "statement": "A ledger records one signed balance change per day. Count how many nonempty stretches of consecutive days add up to a given target. Two stretches count separately if they start or end on different days, even when their totals match.\n\nA running total is the balance change since day 1, with a total of zero before day 1. For any chosen end day, the running total there minus the running total just before the stretch gives the stretch’s sum.",
+      "constraints": "Changes and the target can be negative, zero, or positive. There can be up to 100,000 days, with day changes and targets between -1,000,000,000 and 1,000,000,000. Use 64-bit totals and counts.",
+      "input": "Changes [1, -1, 1], target 1",
+      "output": "3",
+      "examples": [
+        {
+          "input": "Changes [1, -1, 1], target 1",
+          "output": "3",
+          "explanation": "Day 1 alone, day 3 alone, and days 1 through 3 each add to 1."
+        },
+        {
+          "input": "Changes [0, 0], target 0",
+          "output": "3",
+          "explanation": "Each individual day counts, and the stretch covering both days counts too."
+        },
+        {
+          "input": "Changes [-2, 3, -1], target 0",
+          "output": "1",
+          "explanation": "Only the stretch covering all three days has total zero."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "prefix",
+          "name": "buildRunningTotals",
+          "description": "Record the total before day 1 and after each day.",
+          "input": "Signed changes in day order.",
+          "output": "A running-total list beginning with zero.",
+          "note": "Entry i is the sum of the first i changes.",
+          "code": "std::vector<long long> buildRunningTotals(const std::vector<int>& changes) {\n    std::vector<long long> totals{0};\n    for (int change : changes) {\n        totals.push_back(totals.back() + change);\n    }\n    return totals;\n}"
+        },
+        {
+          "id": "distinct",
+          "name": "countEndsWithAMatchingStart",
+          "description": "Count an end day once if it has any valid start.",
+          "input": "Ordered running totals and a target.",
+          "output": "The number of end days with at least one match.",
+          "note": "An earlier total is stored once even when it occurs on multiple days.",
+          "code": "long long countEndsWithAMatchingStart(const std::vector<long long>& totals, long long target) {\n    std::unordered_set<long long> earlier;\n    long long result = 0;\n    for (long long total : totals) {\n        if (earlier.contains(total - target)) {\n            ++result;\n        }\n        earlier.insert(total);\n    }\n    return result;\n}"
+        },
+        {
+          "id": "all",
+          "name": "countAllMatchingStarts",
+          "description": "Count each earlier total that creates a valid start.",
+          "input": "Ordered running totals and a target.",
+          "output": "The number of matching start and end pairs.",
+          "note": "Check for matches before recording the current total so empty stretches never count.",
+          "code": "long long countAllMatchingStarts(const std::vector<long long>& totals, long long target) {\n    std::unordered_map<long long, long long> earlier;\n    long long result = 0;\n    for (long long total : totals) {\n        if (auto found = earlier.find(total - target); found != earlier.end()) {\n            result += found->second;\n        }\n        ++earlier[total];\n    }\n    return result;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "prefix",
+          "all"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "prefix",
+            "distinct"
+          ],
+          "input": "Changes [0, 0], target 0",
+          "actual": "2",
+          "expected": "3",
+          "message": "Two different starts are valid for the second day. A set records the repeated running total just once."
+        }
+      ],
+      "explanation": "For each current running total, add the frequency of the earlier total that differs by exactly the target. Record the current total after the lookup to exclude empty stretches."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "cafe-rush",
+      "version": 1,
+      "title": "Café Rush",
+      "topic": "Event sweep",
+      "difficulty": "Hard",
+      "type": "BUILD",
+      "statement": "Each café visit is given as [arrival, departure]. The visitor counts as inside from their arrival time up to, but excluding, their departure time. Find the largest number of visitors inside at once. When one visitor leaves at the exact time another arrives, those two visits do not overlap.\n\nAn event list can represent arrivals as +1 and departures as −1. Choose the event order that lets a running count represent the café’s occupancy.",
+      "constraints": "Visit times are integers. Every arrival is strictly before its departure. Visits can appear in any order. An empty list has a peak of zero.",
+      "input": "[[0, 3], [1, 4], [3, 5]]",
+      "output": "2",
+      "examples": [
+        {
+          "input": "[[0, 3], [1, 4], [3, 5]]",
+          "output": "2",
+          "explanation": "Two people are inside just before time 3. At time 3 one leaves and another arrives, keeping the count at two."
+        },
+        {
+          "input": "[[1, 3], [1, 2], [1, 4]]",
+          "output": "3",
+          "explanation": "All three visitors arrive at time 1."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "Nobody visits the café."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "events",
+          "name": "makeVisitEvents",
+          "description": "Create one arrival and one departure event per visit.",
+          "input": "A list of (arrival, departure) pairs.",
+          "output": "(time, change) events in visit order.",
+          "note": "Arrivals add one visitor; departures remove one visitor.",
+          "code": "using Visit = std::pair<int, int>;\nusing CafeEvent = std::pair<int, int>;\n\nstd::vector<CafeEvent> makeVisitEvents(const std::vector<Visit>& visits) {\n    std::vector<CafeEvent> events;\n    for (auto [arrival, departure] : visits) {\n        events.push_back({arrival, 1});\n        events.push_back({departure, -1});\n    }\n    return events;\n}"
+        },
+        {
+          "id": "arrivals-first",
+          "name": "orderArrivalsBeforeDepartures",
+          "description": "Sort events by time with tied arrivals first.",
+          "input": "An unordered list of café events.",
+          "output": "Events in time order with +1 before −1 at equal times.",
+          "note": "A visitor arriving at a shared time is added before any visitor leaves.",
+          "code": "using Visit = std::pair<int, int>;\nusing CafeEvent = std::pair<int, int>;\n\nstd::vector<CafeEvent> orderArrivalsBeforeDepartures(std::vector<CafeEvent> events) {\n    std::sort(events.begin(), events.end(), [](auto a, auto b) {\n        return a.first != b.first ? a.first < b.first : a.second > b.second;\n    });\n    return events;\n}"
+        },
+        {
+          "id": "departures-first",
+          "name": "orderDeparturesBeforeArrivals",
+          "description": "Sort events by time with tied departures first.",
+          "input": "An unordered list of café events.",
+          "output": "Events in time order with −1 before +1 at equal times.",
+          "note": "A visitor departing at a shared time is removed before any visitor arrives.",
+          "code": "using Visit = std::pair<int, int>;\nusing CafeEvent = std::pair<int, int>;\n\nstd::vector<CafeEvent> orderDeparturesBeforeArrivals(std::vector<CafeEvent> events) {\n    std::sort(events.begin(), events.end());\n    return events;\n}"
+        },
+        {
+          "id": "peak",
+          "name": "readPeakOccupancy",
+          "description": "Track visitor count and keep its highest value.",
+          "input": "An ordered list of café events.",
+          "output": "The highest running visitor count.",
+          "note": "A correct event order is needed when a visit starts as another ends.",
+          "code": "using Visit = std::pair<int, int>;\nusing CafeEvent = std::pair<int, int>;\n\nint readPeakOccupancy(const std::vector<CafeEvent>& events) {\n    int inside = 0;\n    int peak = 0;\n    for (auto [time, change] : events) {\n        inside += change;\n        peak = std::max(peak, inside);\n    }\n    return peak;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "events",
+          "departures-first",
+          "peak"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "events",
+            "arrivals-first",
+            "peak"
+          ],
+          "input": "[[0, 2], [2, 4]]",
+          "actual": "2",
+          "expected": "1",
+          "message": "Processing the arrival first briefly counts both visitors inside at time 2. The first visitor has already left."
+        }
+      ],
+      "explanation": "At each shared time, remove all departing visitors before adding new ones. The running maximum then matches the peak number actually present."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "stairs-energy",
+      "version": 1,
+      "title": "Lowest-Energy Stairway",
+      "topic": "Dynamic programming",
+      "difficulty": "Hard",
+      "type": "REPAIR",
+      "statement": "A staircase has one energy cost for landing on each numbered step. You start on the ground just before the first step and want to reach the platform immediately after the last step. Each move advances one or two positions. Pay the cost of the step you land on. The ground and platform cost zero. Return the minimum total energy to reach the platform.\n\nFor any position, the previous move can come from one or two positions earlier. The starting plan instead compares only the costs of its next two landings.",
+      "constraints": "There are at most 1,000 steps, and every landing cost is an integer from 0 to 1,000. The ground and platform are adjacent when the stair list is empty.",
+      "input": "Costs [1, 2, 100, 1]",
+      "output": "3",
+      "examples": [
+        {
+          "input": "Costs [1, 2, 100, 1]",
+          "output": "3",
+          "explanation": "Jump to step 2, then step 4, then the platform. The total is 2 + 1."
+        },
+        {
+          "input": "Costs [4]",
+          "output": "0",
+          "explanation": "Jump two positions from the ground to the platform without landing on the only step."
+        },
+        {
+          "input": "Costs [3, 2, 4, 1, 3]",
+          "output": "3",
+          "explanation": "Land on steps 2 and 4, then jump over step 5 to the platform."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "greedy",
+          "name": "takeCheapestNextLanding",
+          "description": "Always choose the cheaper landing in reach.",
+          "input": "Landing costs in step order.",
+          "output": "Running energy values for the chosen path, ending at the platform.",
+          "note": "Compare the next one-step and two-step landings without comparing their future routes.",
+          "code": "std::vector<int> takeCheapestNextLanding(const std::vector<int>& costs) {\n    std::vector<int> energy{0};\n    const int platform = static_cast<int>(costs.size());\n    for (int position = -1; position < platform;) {\n        if (position + 2 >= platform) {\n            energy.push_back(energy.back());\n            break;\n        }\n        const int next = position + 1;\n        const int skip = position + 2;\n        position = costs[next] <= costs[skip] ? next : skip;\n        energy.push_back(energy.back() + costs[position]);\n    }\n    return energy;\n}"
+        },
+        {
+          "id": "min",
+          "name": "findMinimumEnergyAtEachPosition",
+          "description": "Save the cheapest way to reach every position.",
+          "input": "Landing costs in step order.",
+          "output": "Minimum energy to reach each position, from ground through platform.",
+          "note": "For each position, use the cheaper reachable predecessor and then pay that landing cost.",
+          "code": "std::vector<int> findMinimumEnergyAtEachPosition(const std::vector<int>& costs) {\n    std::vector<int> best(costs.size() + 2, 0);\n    for (std::size_t position = 1; position < best.size(); ++position) {\n        const int previous = position == 1 ? best[0] : std::min(best[position - 1], best[position - 2]);\n        const int landingCost = position <= costs.size() ? costs[position - 1] : 0;\n        best[position] = previous + landingCost;\n    }\n    return best;\n}"
+        },
+        {
+          "id": "last",
+          "name": "readPlatformEnergy",
+          "description": "Read the energy recorded for reaching the platform.",
+          "input": "An energy list whose final entry represents the platform.",
+          "output": "The total energy at the platform.",
+          "note": "The earlier block determines which path or minimum the value represents.",
+          "code": "int readPlatformEnergy(const std::vector<int>& energy) {\n    return energy.back();\n}"
+        }
+      ],
+      "initialPlan": [
+        "greedy",
+        "last"
+      ],
+      "startingFeedback": {
+        "verdict": "KNOWN_WRONG",
+        "input": "Costs [1, 2, 100, 1]",
+        "actual": "4",
+        "expected": "3",
+        "message": "Taking step 1 because it costs less adds energy to a path that later takes step 2 anyway."
+      }
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "min",
+          "last"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "greedy",
+            "last"
+          ],
+          "input": "Costs [1, 2, 100, 1]",
+          "actual": "4",
+          "expected": "3",
+          "message": "Taking step 1 because it costs less adds energy to a path that later takes step 2 anyway."
+        }
+      ],
+      "explanation": "At each position, keep the lower total from the one-step and two-step predecessors, then add the landing cost. This compares complete routes to each position."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "two-seat-boats",
+      "version": 1,
+      "title": "Two-Seat Boat Claim",
+      "topic": "Greedy",
+      "difficulty": "Hard",
+      "type": "PROVE_OR_BREAK",
+      "statement": "A group must cross a river. Each boat carries at most two people, and their combined weight must fit within the boat’s limit. Every person can fit alone. Your goal is to use as few boats as possible.\n\nEvaluate a proposed strategy. It repeatedly takes the two lightest people still waiting. If they fit, it puts them in one boat. If they do not fit, it sends the lightest person alone. When only one person remains, they take a boat alone.",
+      "constraints": "Weights and the limit are positive integers. A pair whose total equals the limit fits. People with the same weight are separate passengers.",
+      "input": "Weights [2, 3], limit 5",
+      "output": "1",
+      "examples": [
+        {
+          "input": "Weights [2, 3], limit 5",
+          "output": "1",
+          "explanation": "Both people fit in a boat at exactly the limit."
+        },
+        {
+          "input": "Weights [4, 4, 4], limit 5",
+          "output": "3",
+          "explanation": "No pair fits, so every person needs a separate boat."
+        },
+        {
+          "input": "Weights [1, 2, 6], limit 6",
+          "output": "2",
+          "explanation": "The person weighing 6 needs their own boat. The two lighter people fit together."
+        }
+      ],
+      "claim": "The lightest-first strategy always uses the minimum number of boats.",
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "Prove"
+        },
+        {
+          "id": "break",
+          "text": "Break"
+        }
+      ],
+      "evidence": [
+        {
+          "id": "all-light",
+          "text": "For [1, 1, 1, 1] with limit 2, pairing the lightest people uses two boats."
+        },
+        {
+          "id": "only-count",
+          "text": "Every pair saves one boat, so the choice of partner can never affect how many pairs fit."
+        },
+        {
+          "id": "mixed-pairs",
+          "text": "With [1, 2, 3, 4] and limit 5, pairing 1 with 2 leaves 3 and 4 alone. Pairing 1 with 4 and 2 with 3 uses two boats."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "break",
+          "evidenceId": "mixed-pairs"
+        }
+      ],
+      "wrong": [],
+      "explanation": "On weights [1, 2, 3, 4] with limit 5, the strategy uses three boats. Pairing each heavy passenger with a light one fits everyone in two boats."
+    }
+  }
+]

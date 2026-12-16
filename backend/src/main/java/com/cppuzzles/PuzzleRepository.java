@@ -21,6 +21,7 @@ public class PuzzleRepository {
     private final JdbcClient jdbc;
     private final ObjectMapper json;
     private final PlatformTransactionManager transactions;
+    private List<String> playableIds;
 
     PuzzleRepository(JdbcClient jdbc, ObjectMapper json, PlatformTransactionManager transactions) {
         this.jdbc = jdbc;
@@ -30,8 +31,13 @@ public class PuzzleRepository {
 
     @PostConstruct
     void seed() throws IOException {
-        var entries = readCatalog("puzzles.json");
-        new TransactionTemplate(transactions).executeWithoutResult(status -> entries.forEach(this::insertVersion));
+        var original = readCatalog("puzzles.json");
+        var playable = readCatalog("playable-puzzles.json");
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            original.forEach(this::insertVersion);
+            playable.forEach(this::insertVersion);
+        });
+        playableIds = playable.stream().map(entry -> entry.puzzle().id()).distinct().toList();
     }
 
     private List<Seed> readCatalog(String name) throws IOException {
@@ -54,8 +60,8 @@ public class PuzzleRepository {
             SELECT DISTINCT ON (puzzle_id) puzzle_id AS id, version, public_content->>'title' AS title,
                    public_content->>'topic' AS topic, public_content->>'difficulty' AS difficulty,
                    public_content->>'type' AS type
-            FROM puzzle_versions ORDER BY puzzle_id, version DESC
-            """).query(Summary.class).list();
+            FROM puzzle_versions WHERE puzzle_id IN (:ids) ORDER BY puzzle_id, version DESC
+            """).param("ids", playableIds).query(Summary.class).list();
     }
 
     java.util.Optional<Definition> find(String id, Integer version) {

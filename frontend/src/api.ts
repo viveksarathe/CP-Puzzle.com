@@ -19,11 +19,13 @@ export interface Block {
   code: string;
 }
 export interface Choice { id: string; text: string }
+export interface PuzzleExample { input: string; output: string; explanation: string }
 export interface Puzzle extends Summary {
   statement: string;
   constraints?: string;
   input?: string;
   output?: string;
+  examples?: PuzzleExample[];
   blocks?: Block[];
   initialPlan?: string[];
   startingFeedback?: Feedback;

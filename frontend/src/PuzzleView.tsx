@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { api, completePlan, errorText, guestId, read, save } from './api';
 import type { Block, Choice, Feedback, Plan, Puzzle, Solution, Vote } from './api';
+import { languages, translatedCode } from './blockCode';
+import type { CodeLanguage } from './blockCode';
 
 export interface EditorProps {
   puzzle: Puzzle;
@@ -31,11 +33,15 @@ function Options({ legend, choices, value, select, disabled }: {
   </fieldset>;
 }
 
-function Inspector({ block, open, id }: {block: Block; open: boolean; id: string}) {
+function Inspector({ block, open, id, language }: {
+  block: Block; open: boolean; id: string; language: CodeLanguage;
+}) {
+  const translation = open ? translatedCode(block.name, language) : undefined;
+  const shownLanguage = translation ? language : 'C++';
   return <div className="inspector" hidden={!open} id={id}>
     <dl><dt>Input</dt><dd>{block.input}</dd><dt>Returns</dt><dd>{block.output}</dd></dl>
-    <p>{block.note}</p><span className="code-label">C++ implementation</span>
-    <pre tabIndex={0} aria-label={`C++ implementation for ${block.name}`}><code>{block.code}</code></pre>
+    <p>{block.note}</p><span className="code-label">{shownLanguage} implementation</span>
+    <pre tabIndex={0} aria-label={`${shownLanguage} implementation for ${block.name}`}><code>{translation ?? block.code}</code></pre>
   </div>;
 }
 
@@ -57,8 +63,10 @@ export function VoteControls({ id, version }: {id: string; version: number}) {
   return <div className="votes">
     <p>Was this puzzle helpful?</p>
     <div className="actions">
-      <button className="secondary" disabled={busy} aria-pressed={vote === 'UP'} onClick={() => void submit('UP')}>Thumbs up</button>
-      <button className="secondary" disabled={busy} aria-pressed={vote === 'DOWN'} onClick={() => void submit('DOWN')}>Thumbs down</button>
+      <button className="secondary vote-icon" aria-label="Thumbs up" disabled={busy}
+        aria-pressed={vote === 'UP'} onClick={() => void submit('UP')}><span aria-hidden="true">👍</span></button>
+      <button className="secondary vote-icon" aria-label="Thumbs down" disabled={busy}
+        aria-pressed={vote === 'DOWN'} onClick={() => void submit('DOWN')}><span aria-hidden="true">👎</span></button>
     </div>
     {error && <p role="alert">{error}</p>}
   </div>;
@@ -83,6 +91,12 @@ export function SolutionDetails({ solution, puzzle }: {solution: Solution; puzzl
 export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, solution, busy,
   locked, finished, friend, error, onRetry, onReveal }: EditorProps) {
   const [inspector, setInspector] = useState('');
+  const [panel, setPanel] = useState<'problem' | 'build'>('problem');
+  const panelId = useId();
+  const [language, setLanguage] = useState<CodeLanguage>(() => {
+    const preferred = read<CodeLanguage>('code-language', 'C++');
+    return languages.includes(preferred) ? preferred : 'C++';
+  });
   const feedbackArea = useRef<HTMLElement>(null);
   const disabled = Boolean(busy || locked || finished);
   const examples = puzzle.examples ?? (puzzle.input && puzzle.output
@@ -106,9 +120,23 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
   useEffect(() => {
     setReportStatus({ busy: false, sent: false, error: '' });
     if (!feedback) return;
-    feedbackArea.current?.focus({ preventScroll: true });
-    feedbackArea.current?.scrollIntoView({ block: 'nearest' });
+    setPanel('build');
+    const frame = requestAnimationFrame(() => {
+      feedbackArea.current?.focus({ preventScroll: true });
+      feedbackArea.current?.scrollIntoView({ block: 'nearest' });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [feedback]);
+
+  useEffect(() => {
+    if (error) setPanel('build');
+  }, [error]);
+
+  function showPanel(next: 'problem' | 'build') {
+    if (next === panel) return;
+    setPanel(next);
+    window.scrollTo(0, 0);
+  }
 
   function edit(id: string, offset?: number) {
     const index = blockIds.indexOf(id);
@@ -133,8 +161,25 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
   return <>
     <section className="problem">
       <div className="meta"><span className="tag">{puzzle.topic} · {puzzle.difficulty}</span>
-        <span className="round-meta">Puzzle {position} of {total}</span></div>
+        {!friend && <span className="round-meta">Puzzle {position} of {total}</span>}</div>
       <h1 tabIndex={-1}>{puzzle.title}</h1>
+    </section>
+    <div className="puzzle-tabs" role="tablist" aria-label="Puzzle view">
+      {(['problem', 'build'] as const).map(tab => <button type="button" role="tab" key={tab}
+        id={`${panelId}-tab-${tab}`} aria-controls={`${panelId}-${tab}`}
+        aria-selected={panel === tab} tabIndex={panel === tab ? 0 : -1}
+        onClick={() => showPanel(tab)}
+        onKeyDown={event => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          event.preventDefault();
+          const next = event.key === 'Home' ? 'problem' : event.key === 'End' ? 'build'
+            : tab === 'problem' ? 'build' : 'problem';
+          showPanel(next);
+          document.getElementById(`${panelId}-tab-${next}`)?.focus({ preventScroll: true });
+        }}>{tab === 'problem' ? 'Problem' : 'Build'}</button>)}
+    </div>
+    <section role="tabpanel" id={`${panelId}-problem`} aria-labelledby={`${panelId}-tab-problem`}
+      hidden={panel !== 'problem'} tabIndex={0}>
       {puzzle.statement.split('\n\n').map((paragraph, index) =>
         <p className="statement" key={index}>{paragraph}</p>)}
       {puzzle.claim && <blockquote>{puzzle.claim}</blockquote>}
@@ -148,11 +193,23 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
         </div>)}
         {puzzle.constraints && <p className="example">{puzzle.constraints}</p>}
       </details>}
-    </section>
     {puzzle.startingFeedback && <details className="starting-case">
       <summary>Why the starting plan fails</summary>
       <CaseDetails feedback={puzzle.startingFeedback}/>
     </details>}
+    </section>
+    <section role="tabpanel" id={`${panelId}-build`} aria-labelledby={`${panelId}-tab-build`}
+      hidden={panel !== 'build'} tabIndex={0}>
+    {puzzle.blocks?.length ? <label className="code-language">
+      <span>Code language</span>
+      <select value={language} onChange={event => {
+        const preferred = event.currentTarget.value as CodeLanguage;
+        setLanguage(preferred);
+        save('code-language', preferred);
+      }}>
+        {languages.map(option => <option key={option}>{option}</option>)}
+      </select>
+    </label> : null}
     {'blockIds' in plan ? <section className="board" aria-labelledby="plan-title">
       <div className="board-head"><h2 id="plan-title">Your solution</h2>
         <small>{blockIds.length} {blockIds.length === 1 ? 'block' : 'blocks'}</small></div>
@@ -167,9 +224,9 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
             <button className="icon" aria-label={`Move ${block.name} down`} disabled={disabled || index === blockIds.length - 1} onClick={() => edit(id, 1)}>↓</button>
             <button className="icon" aria-label={`Remove ${block.name}`} disabled={disabled} onClick={() => edit(id)}>×</button>
           </span>
-          <Inspector block={block} open={inspector === `solution-${id}`} id={`detail-solution-${id}`}/>
+          <Inspector block={block} open={inspector === `solution-${id}`} id={`detail-solution-${id}`} language={language}/>
         </li>;
-      }) : <li className="empty">Tap a function to add your first block.</li>}</ol>
+      }) : <li className="empty">Tap Add to add your first block.</li>}</ol>
     </section> : <>
       <Options legend="Verdict" choices={puzzle.verdicts ?? []} value={plan.verdict} disabled={disabled}
         select={verdict => setPlan({ ...plan, verdict })}/>
@@ -200,14 +257,21 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
         const selected = blockIds.includes(block.id);
         const open = inspector === `bank-${block.id}`;
         return <div key={block.id} className={`block ${selected ? 'selected' : ''} ${open ? 'expanded' : ''}`}>
-          <button className="block-add" disabled={disabled || selected} onClick={() => setPlan({ blockIds: [...blockIds, block.id] })}>
-            <code>{block.name}</code><small>{selected ? 'Added' : block.description}</small>
+          <button className="block-disclosure" aria-expanded={open} aria-controls={`detail-bank-${block.id}`}
+            onClick={() => setInspector(open ? '' : `bank-${block.id}`)}>
+            <span><code>{block.name}</code><small>{block.description}</small></span>
+            <span className="block-chevron" aria-hidden="true">{open ? '▴' : '▾'}</span>
           </button>
-          {codeButton(block, 'bank')}
-          <Inspector block={block} open={open} id={`detail-bank-${block.id}`}/>
+          <button className="block-add" disabled={disabled}
+            aria-label={`${selected ? 'Remove' : 'Add'} ${block.name}`}
+            onClick={() => selected ? edit(block.id) : setPlan({ blockIds: [...blockIds, block.id] })}>
+            {selected ? '− Remove' : '+ Add'}
+          </button>
+          <Inspector block={block} open={open} id={`detail-bank-${block.id}`} language={language}/>
         </div>;
       })}</div>
     </section>}
+    </section>
   </>;
 }
 

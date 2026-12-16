@@ -108,6 +108,8 @@ export function save(key: string, value: unknown) {
   catch { /* The game remains usable when browser storage is unavailable. */ }
 }
 
+export const resumeWindowMs = 3 * 60 * 1000;
+
 export function emptyPlan(puzzle: Puzzle): Plan {
   return puzzle.type === 'PROVE_OR_BREAK'
     ? { verdict: '', evidenceId: '' }

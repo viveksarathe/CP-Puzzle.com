@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, emptyPlan, errorText, matchDifficultyLabels, read, save } from './api';
+import { api, emptyPlan, errorText, matchDifficultyLabels, read, resumeWindowMs, save } from './api';
 import type { Entry, Feedback, MatchDifficulty, MatchDuration, Plan, Puzzle, Solution, Summary } from './api';
 import { Shell, Tile } from './layout';
 import type { View } from './layout';
@@ -37,7 +37,11 @@ function randomOrder<T>(items: T[]): T[] {
 
 export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: View; autoResume: boolean; initialPuzzle: string | null}) {
   const [progress, setProgress] = useState(() => read('progress', emptyProgress));
-  const [view, setView] = useState<View>(autoResume && initialView === 'home' && progress.round?.pack[progress.round.index] ? 'play' : initialView);
+  const [puzzleResumeUntil, setPuzzleResumeUntil] = useState(() => read('puzzle-resume-until', 0));
+  const [matchResume] = useState(() => read<{code: string; until: number} | null>('match-resume', null));
+  const [now, setNow] = useState(Date.now);
+  const [view, setView] = useState<View>(autoResume && !puzzleResumeUntil && initialView === 'home'
+    && progress.round?.pack[progress.round.index] ? 'play' : initialView);
   const [mode, setMode] = useState<'quick' | 'topics'>('quick');
   const [catalog, setCatalog] = useState<Summary[]>([]);
   const [matchDifficulty, setMatchDifficulty] = useState<MatchDifficulty>('MIXED');
@@ -47,6 +51,19 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
   const [error, setError] = useState('');
   const round = progress.round;
   const puzzle = round?.pack[round.index];
+
+  useEffect(() => {
+    const deadlines = [puzzleResumeUntil, matchResume?.until ?? 0].filter(deadline => deadline > now);
+    if (!deadlines.length) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, Math.min(...deadlines) - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [now, puzzleResumeUntil, matchResume]);
+
+  function savePuzzleResume(until: number) {
+    save('puzzle-resume-until', until);
+    setPuzzleResumeUntil(until);
+    setNow(Date.now());
+  }
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -65,7 +82,15 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
   function go(next: View) {
     if (operation.current) return;
     if (view === 'play' && puzzle && next !== 'play') {
+      savePuzzleResume(Date.now() + resumeWindowMs);
       window.history.replaceState(null, '', '/?view=home');
+    }
+    if (next === 'play' && puzzleResumeUntil) {
+      if (Date.now() >= puzzleResumeUntil) {
+        setNow(Date.now());
+        return;
+      }
+      savePuzzleResume(0);
     }
     setError('');
     setView(next);
@@ -82,6 +107,7 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
   }
 
   function startPack(puzzles: Puzzle[]) {
+    savePuzzleResume(0);
     const next: Round = { pack: puzzles, index: 0, plan: emptyPlan(puzzles[0]), missed: false, outcomes: [] };
     update({ ...progress, round: next });
     setView('play');
@@ -126,7 +152,6 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
         difficulty: matchDifficulty, durationMinutes: matchDuration,
       });
       save(`match-token:${entry.state.code}`, entry.participantToken);
-      save('last-match', entry.state.code);
       window.location.assign(`/challenge/${entry.state.code}`);
     });
   }
@@ -171,13 +196,12 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
     if (finished) setView('results');
   }
 
-  const lastMatch = read('last-match', '');
   const actions = view === 'play' && puzzle && round && (round.outcome
     ? <button className="primary" onClick={advance}>{round.index === round.pack.length - 1 ? 'View results' : 'Next puzzle'}</button>
     : <SubmitBar plan={round.plan} busy={busy} clear={() => edit({ blockIds: [] })} submit={submit}/>);
 
   return <Shell view={view} go={go} bar={actions} exitLabel={view === 'play' && puzzle ? 'Exit puzzle' : undefined}
-    exitMessage="Your progress is saved. Choose Resume puzzle on Home to continue.">
+    exitMessage="You have 3 minutes to resume this puzzle from Home.">
     {busy && view !== 'play' && <p className="notice" role="status">Contacting the server…</p>}
     {error && view !== 'play' && <p className="notice" role="alert">{error}</p>}
     {error && initialPuzzle && location.search && view === 'home' &&
@@ -191,8 +215,14 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
           <span className="hero-chip">pick()</span><span className="link-glyph">›</span><span className="hero-chip">count()</span>
         </div>
       </section>
-      {puzzle && <button className="primary wide section-gap" disabled={busy} onClick={() => go('play')}>Resume puzzle</button>}
-      {lastMatch && <a className="secondary wide section-gap" href={`/challenge/${lastMatch}`}>Resume friend match</a>}
+      {puzzle && puzzleResumeUntil > now &&
+        <button className="primary wide section-gap" disabled={busy} onClick={() => go('play')}>Resume puzzle</button>}
+      {matchResume && matchResume.until > now &&
+        <a className="secondary wide section-gap" href={`/challenge/${matchResume.code}`} onClick={event => {
+          if (Date.now() < matchResume.until) return;
+          event.preventDefault();
+          setNow(Date.now());
+        }}>Resume friend match</a>}
       <div className="menu section-gap">
         <Tile title="Quick Play" subtitle="Three puzzles · No timer" symbol="{ }" action={() => begin()} disabled={busy}/>
         <Tile title="Play a Friend" subtitle="Choose a difficulty and time limit" symbol="⇄" action={() => go('friend')} disabled={busy}/>

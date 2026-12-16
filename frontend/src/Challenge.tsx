@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, api, emptyPlan, errorText, matchDifficultyLabels, read, save } from './api';
+import { ApiError, api, emptyPlan, errorText, matchDifficultyLabels, read, resumeWindowMs, save } from './api';
 import type { Attempt, Entry, Feedback, Match, Plan, Puzzle, Verdict } from './api';
 import { Shell } from './layout';
 import type { View } from './layout';
@@ -69,7 +69,7 @@ function MatchPuzzle({ match, token, seconds, current, refresh, exit }: {
   const bar = <SubmitBar plan={plan} busy={busy} locked={locked && !pending} retry={Boolean(pending)}
     clear={() => edit({ blockIds: [] })} submit={() => void submit()}/>;
   return <Shell view="challenge" go={view => { if (!operation.current) exit(view); }} bar={bar} exitLabel="Exit match"
-    exitMessage="The timer keeps running. Choose Resume friend match on Home to return."
+    exitMessage="You have 3 minutes to resume from Home. The match timer keeps running."
     matchStatus={<><span>Puzzle {match.position} of {match.packSize}</span><ClockDisplay seconds={seconds}/></>}>
     <PuzzleView puzzle={current} position={match.position!} total={match.packSize!} friend plan={plan}
       setPlan={edit} feedback={feedback} error={error} busy={busy} locked={locked || Boolean(pending)}
@@ -147,7 +147,6 @@ export function Challenge({ code }: {code: string}) {
         save(key, joinToken);
         const entry = await api<Entry>(`/challenges/${code}/join`, 'POST', { joinToken });
         save(storageKey, entry.participantToken);
-        save('last-match', code);
         setInvite(entry.inviteUrl);
         setToken(entry.participantToken);
         apply(entry.state);
@@ -171,7 +170,7 @@ export function Challenge({ code }: {code: string}) {
 
   function exit(view: View) {
     if (operation.current) return;
-    if (canResume) save('last-match', code);
+    if (canResume) save('match-resume', { code, until: Date.now() + resumeWindowMs });
     leave(view);
   }
 
@@ -184,8 +183,8 @@ export function Challenge({ code }: {code: string}) {
   }
 
   return <Shell view="challenge" go={exit} exitLabel={canResume ? 'Exit match' : undefined}
-    exitMessage={state?.phase === 'LOBBY' ? 'Choose Resume friend match on Home to return.'
-      : 'The timer keeps running once the match starts. Choose Resume friend match on Home to return.'}
+    exitMessage={state?.phase === 'LOBBY' ? 'You have 3 minutes to resume from Home.'
+      : 'You have 3 minutes to resume from Home. The match timer keeps running.'}
     matchStatus={state?.phase === 'COUNTDOWN' || state?.phase === 'PLAYING'
       ? <><span>{state.phase === 'COUNTDOWN' ? 'Match starts in' : 'Pack complete'}</span>
         <ClockDisplay seconds={seconds}/></> : undefined}>

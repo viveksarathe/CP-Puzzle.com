@@ -1,0 +1,219 @@
+import { useEffect, useRef, useState } from 'react';
+import { api, emptyPlan, errorText, read, save } from './api';
+import type { Feedback, Plan, Puzzle, Solution, Summary } from './api';
+import { Shell, Tile } from './layout';
+import type { View } from './layout';
+import { PuzzleView, SubmitBar } from './PuzzleView';
+
+type Outcome = 'first' | 'retry' | 'revealed';
+interface Round {
+  pack: Puzzle[];
+  index: number;
+  plan: Plan;
+  feedback?: Feedback;
+  solution?: Solution;
+  missed: boolean;
+  outcome?: Outcome;
+  outcomes: Outcome[];
+}
+interface Progress {
+  rounds: number;
+  solved: number;
+  first: number;
+  round?: Round;
+}
+
+const emptyProgress: Progress = { rounds: 0, solved: 0, first: 0 };
+
+function randomOrder<T>(items: T[]): T[] {
+  const ordered = [...items];
+  for (let i = ordered.length - 1; i > 0; i--) {
+    const pick = Math.floor(Math.random() * (i + 1));
+    [ordered[i], ordered[pick]] = [ordered[pick], ordered[i]];
+  }
+  return ordered;
+}
+
+export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: View; autoResume: boolean; initialPuzzle: string | null}) {
+  const [progress, setProgress] = useState(() => read('progress', emptyProgress));
+  const [view, setView] = useState<View>(autoResume && initialView === 'home' && progress.round?.pack[progress.round.index] ? 'play' : initialView);
+  const [mode, setMode] = useState<'quick' | 'topics'>('quick');
+  const [catalog, setCatalog] = useState<Summary[]>([]);
+  const [busy, setBusy] = useState(false);
+  const operation = useRef(false);
+  const [error, setError] = useState('');
+  const round = progress.round;
+  const puzzle = round?.pack[round.index];
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
+  }, [view, puzzle?.id]);
+
+  function update(next: Progress) {
+    save('progress', next);
+    setProgress(next);
+  }
+
+  function patchRound(changes: Partial<Round>) {
+    if (round) update({ ...progress, round: { ...round, ...changes } });
+  }
+
+  function go(next: View) {
+    if (operation.current) return;
+    setError('');
+    setView(next);
+  }
+
+  async function run(action: () => Promise<void>) {
+    if (operation.current) return;
+    operation.current = true;
+    setBusy(true);
+    setError('');
+    try { await action(); }
+    catch (error) { setError(errorText(error)); }
+    finally { operation.current = false; setBusy(false); }
+  }
+
+  function startPack(puzzles: Puzzle[]) {
+    const next: Round = { pack: puzzles, index: 0, plan: emptyPlan(puzzles[0]), missed: false, outcomes: [] };
+    update({ ...progress, round: next });
+    setView('play');
+  }
+
+  function openPuzzle(id: string) {
+    void run(async () => {
+      const opened = await api<Puzzle>(`/puzzles/${encodeURIComponent(id)}`);
+      window.history.replaceState(null, '', '/');
+      startPack([opened]);
+    });
+  }
+
+  useEffect(() => {
+    if (initialPuzzle) openPuzzle(initialPuzzle);
+  }, []);
+
+  function begin(topic?: string) {
+    void run(async () => {
+      const query = topic ? `?topic=${encodeURIComponent(topic)}` : '';
+      const catalog = randomOrder(await api<Summary[]>(`/puzzles${query}`));
+      const builds = catalog.filter(item => item.type === 'BUILD').slice(0, 2);
+      const pack = topic ? catalog.slice(0, 1) :
+        [...builds, ...catalog.filter(item => !builds.includes(item)).slice(0, 3 - builds.length)];
+      if (!pack.length) throw new Error('No published puzzles are available for this round.');
+      const puzzles = await Promise.all(pack.map(item => api<Puzzle>(`/puzzles/${item.id}?version=${item.version}`)));
+      startPack(puzzles);
+    });
+  }
+
+  function loadCatalog(next: 'topics') {
+    void run(async () => {
+      setView(next);
+      setCatalog(await api<Summary[]>('/puzzles'));
+    });
+  }
+
+  function edit(plan: Plan) {
+    setError('');
+    patchRound({ plan, feedback: undefined });
+  }
+
+  function submit() {
+    if (!round || !puzzle || round.outcome) return;
+    void run(async () => {
+      const feedback = await api<Feedback>(`/puzzles/${puzzle.id}/attempts`, 'POST', { ...round.plan, version: puzzle.version });
+      if (feedback.verdict === 'CORRECT') {
+        patchRound({ feedback, outcome: round.missed ? 'retry' : 'first' });
+      } else {
+        patchRound({ feedback, missed: true });
+      }
+    });
+  }
+
+  function reveal() {
+    if (!round || !puzzle) return;
+    void run(async () => {
+      const solution = await api<Solution>(`/puzzles/${puzzle.id}/solution?version=${puzzle.version}`);
+      patchRound({ solution, outcome: 'revealed' });
+    });
+  }
+
+  function advance() {
+    if (!round?.outcome || operation.current) return;
+    const index = round.index + 1;
+    const next = round.pack[index];
+    const finished = !next;
+    update({
+      rounds: progress.rounds + Number(finished),
+      solved: progress.solved + Number(round.outcome !== 'revealed'),
+      first: progress.first + Number(round.outcome === 'first'),
+      round: { pack: round.pack, index, outcomes: [...round.outcomes, round.outcome], missed: false,
+        plan: next ? emptyPlan(next) : { blockIds: [] } },
+    });
+    if (finished) go('results');
+  }
+
+  const actions = view === 'play' && puzzle && round && (round.outcome
+    ? <button className="primary" onClick={advance}>{round.index === round.pack.length - 1 ? 'View results' : 'Next puzzle'}</button>
+    : <SubmitBar plan={round.plan} busy={busy} clear={() => edit({ blockIds: [] })} submit={submit}/>);
+
+  return <Shell view={view} go={go} bar={actions}>
+    {busy && view !== 'play' && <p className="notice" role="status">Contacting the server…</p>}
+    {error && view !== 'play' && <p className="notice" role="alert">{error}</p>}
+    {error && initialPuzzle && location.search && view === 'home' &&
+      <button className="secondary" disabled={busy} onClick={() => openPuzzle(initialPuzzle)}>Retry loading puzzle</button>}
+    {view === 'home' && <>
+      <section className="hero">
+        <h1 tabIndex={-1}>Build the solution</h1>
+        <p className="lede">Pick the functions. Put them in order. Solve a contest puzzle in a few taps.</p>
+        <div className="hero-grid" aria-hidden="true">
+          <span className="hero-chip">sort()</span><span className="link-glyph">›</span>
+          <span className="hero-chip">pick()</span><span className="link-glyph">›</span><span className="hero-chip">count()</span>
+        </div>
+      </section>
+      <div className="menu section-gap">
+        <Tile title="Quick Play" subtitle="Three puzzles · No timer" symbol="{ }" action={() => begin()} disabled={busy}/>
+        <Tile title="Practice by topic" subtitle="Pick one puzzle to work through" symbol="▤" action={() => loadCatalog('topics')} disabled={busy}/>
+      </div>
+      {puzzle && <button className="primary wide section-gap" disabled={busy} onClick={() => go('play')}>Resume puzzle</button>}
+    </>}
+    {view === 'menu' && <>
+      <h1 tabIndex={-1}>New round</h1><p className="lede">Choose how you want to practice.</p>
+      <div className="menu section-gap">
+        <Tile title="Quick Play" subtitle="Three puzzles · No timer" symbol="{ }" disabled={busy}
+          pressed={mode === 'quick'} action={() => setMode('quick')}/>
+        <Tile title="Practice by topic" subtitle="Pick one puzzle to work through" symbol="▤" disabled={busy}
+          pressed={mode === 'topics'} action={() => setMode('topics')}/>
+      </div>
+      <button className="primary wide section-gap" disabled={busy} onClick={() => mode === 'quick' ? begin() : loadCatalog('topics')}>
+        {mode === 'quick' ? 'Start round' : 'Choose topic'}
+      </button>
+    </>}
+    {view === 'topics' && <>
+      <h1 tabIndex={-1}>Practice by topic</h1>
+      <div className="menu section-gap">{[...new Set(catalog.map(item => item.topic))].sort().map(topic => <Tile key={topic} title={topic} subtitle="Start one puzzle"
+        symbol="▤" disabled={busy} action={() => begin(topic)}/>)}</div>
+      {!busy && !catalog.length && <button className="secondary" onClick={() => loadCatalog('topics')}>Reload topics</button>}
+    </>}
+    {view === 'progress' && <>
+      <h1 tabIndex={-1}>Your progress</h1><p className="lede">Practice on this device.</p>
+      <div className="progress-card"><strong>{progress.solved}</strong>Puzzles solved</div>
+      <div className="progress-card"><strong>{progress.first}</strong>Solved on first try</div>
+      <div className="progress-card"><strong>{progress.rounds}</strong>Rounds completed</div>
+    </>}
+    {view === 'play' && puzzle && round && <PuzzleView key={`${puzzle.id}:${puzzle.version}:${round.index}`}
+      puzzle={puzzle} position={round.index + 1} total={round.pack.length} plan={round.plan} setPlan={edit}
+      busy={busy} feedback={round.feedback} solution={round.solution} error={error} finished={Boolean(round.outcome)}
+      onRetry={() => edit(round.plan)} onReveal={reveal}/>}
+    {view === 'results' && round && <>
+      <h1 tabIndex={-1}>Round complete</h1>
+      <div className="progress-card"><strong>{round.outcomes.filter(outcome => outcome === 'first').length} / {round.pack.length}</strong>Solved on your first try</div>
+      <ul className="result-list">{round.pack.map((item, index) => <li key={item.id}>{item.title}<span>{
+        { first: 'First try', retry: 'After retry', revealed: 'Solution revealed' }[round.outcomes[index]]
+      }</span></li>)}</ul>
+      <div className="actions">
+        <button className="primary" disabled={busy} onClick={() => go('menu')}>New round</button>
+      </div>
+    </>}
+  </Shell>;
+}

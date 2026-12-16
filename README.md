@@ -82,3 +82,11 @@ For a short exercise, send an empty `blockIds` array and trace the HTTP 400 thro
 5. **Smoke test.** Open `https://YOUR-RENDER-SERVICE.onrender.com/api/puzzles` and check for 15 puzzles. On Vercel, open **Browse puzzles** and submit a solution. Then create a friend match and open the copied invite URL in a separate browser profile.
 
 The API lists the latest versions of the puzzles in the playable set. The starter [puzzles.json](backend/src/main/resources/puzzles.json) also loads so saved drafts and pinned friend matches can still request their original versions. Keep prior version definitions when publishing a content correction.
+
+### Google sign-in and player profiles
+
+1. In Google Cloud, configure the Google Auth Platform consent screen and create an OAuth client of type **Web application**. Add the production Vercel origin and `http://localhost:5173` to **Authorized JavaScript origins**. If the consent screen is in testing mode, add the accounts you will use as test users.
+2. Set the same client ID as `VITE_GOOGLE_CLIENT_ID` in Vercel and `GOOGLE_CLIENT_ID` in Render, then redeploy both. For local development, set the first variable in the Vite process and the second in the Spring Boot process. The popup flow uses the public client ID.
+3. Open **Your profile** from Home. On the first sign-in, choose a username. The public profile is available at `/profile/<username>`. A tab keeps the sign-in until the Google credential expires or the player signs out.
+
+Spring Security verifies the Google credential for account endpoints. The existing PostgreSQL schema creates the `players` table at startup. Profiles are stored there under an internal player ID.

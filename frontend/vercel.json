@@ -8,6 +8,14 @@
     {
       "source": "/challenge/:code",
       "destination": "/index.html"
+    },
+    {
+      "source": "/account",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/profile/:username",
+      "destination": "/index.html"
     }
   ]
 }

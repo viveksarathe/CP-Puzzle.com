@@ -1,5 +1,17 @@
 CREATE SCHEMA IF NOT EXISTS cp_puzzles;
 
+CREATE TABLE IF NOT EXISTS players (
+    player_id uuid PRIMARY KEY,
+    google_subject text NOT NULL UNIQUE,
+    username text NOT NULL,
+    display_name text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT players_username_format CHECK (username ~ '^[A-Za-z0-9_]{3,20}$')
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS players_username_lower
+    ON players (lower(username));
+
 CREATE TABLE IF NOT EXISTS puzzles (
     puzzle_id text PRIMARY KEY
 );

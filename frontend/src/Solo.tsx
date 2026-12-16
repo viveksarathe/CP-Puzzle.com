@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, emptyPlan, errorText, read, save } from './api';
-import type { Feedback, Plan, Puzzle, Solution, Summary } from './api';
+import { api, emptyPlan, errorText, matchDifficultyLabels, read, save } from './api';
+import type { Entry, Feedback, MatchDifficulty, MatchDuration, Plan, Puzzle, Solution, Summary } from './api';
 import { Shell, Tile } from './layout';
 import type { View } from './layout';
 import { PuzzleView, SubmitBar } from './PuzzleView';
@@ -40,6 +40,8 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
   const [view, setView] = useState<View>(autoResume && initialView === 'home' && progress.round?.pack[progress.round.index] ? 'play' : initialView);
   const [mode, setMode] = useState<'quick' | 'topics'>('quick');
   const [catalog, setCatalog] = useState<Summary[]>([]);
+  const [matchDifficulty, setMatchDifficulty] = useState<MatchDifficulty>('MIXED');
+  const [matchDuration, setMatchDuration] = useState<MatchDuration>(3);
   const [busy, setBusy] = useState(false);
   const operation = useRef(false);
   const [error, setError] = useState('');
@@ -115,6 +117,17 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
     });
   }
 
+  function createMatch() {
+    void run(async () => {
+      const entry = await api<Entry>('/challenges', 'POST', {
+        difficulty: matchDifficulty, durationMinutes: matchDuration,
+      });
+      save(`match-token:${entry.state.code}`, entry.participantToken);
+      save('last-match', entry.state.code);
+      window.location.assign(`/challenge/${entry.state.code}`);
+    });
+  }
+
   function edit(plan: Plan) {
     setError('');
     patchRound({ plan, feedback: undefined });
@@ -155,6 +168,7 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
     if (finished) go('results');
   }
 
+  const lastMatch = read('last-match', '');
   const actions = view === 'play' && puzzle && round && (round.outcome
     ? <button className="primary" onClick={advance}>{round.index === round.pack.length - 1 ? 'View results' : 'Next puzzle'}</button>
     : <SubmitBar plan={round.plan} busy={busy} clear={() => edit({ blockIds: [] })} submit={submit}/>);
@@ -175,10 +189,41 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
       </section>
       <div className="menu section-gap">
         <Tile title="Quick Play" subtitle="Three puzzles · No timer" symbol="{ }" action={() => begin()} disabled={busy}/>
+        <Tile title="Play a Friend" subtitle="Choose a difficulty and time limit" symbol="⇄" action={() => go('friend')} disabled={busy}/>
         <Tile title="Browse puzzles" subtitle="Pick an Easy, Medium, or Hard puzzle" symbol="▦" action={() => loadCatalog('library')} disabled={busy}/>
         <Tile title="Practice by topic" subtitle="Pick one puzzle to work through" symbol="▤" action={() => loadCatalog('topics')} disabled={busy}/>
       </div>
       {puzzle && <button className="primary wide section-gap" disabled={busy} onClick={() => go('play')}>Resume puzzle</button>}
+      {lastMatch && <a className="secondary wide section-gap" href={`/challenge/${lastMatch}`}>Resume friend match</a>}
+    </>}
+    {view === 'friend' && <>
+      <h1 tabIndex={-1}>Play a Friend</h1>
+      <p className="lede">Both players get the same five puzzles and time limit.</p>
+      <form onSubmit={event => { event.preventDefault(); createMatch(); }}>
+        <fieldset className="options" disabled={busy}>
+          <legend>Difficulty</legend>
+          <div className="match-options">
+            {(Object.keys(matchDifficultyLabels) as MatchDifficulty[]).map(difficulty =>
+              <label className="option match-option" key={difficulty}>
+                <input type="radio" name="difficulty" checked={matchDifficulty === difficulty}
+                  onChange={() => setMatchDifficulty(difficulty)}/>
+                {matchDifficultyLabels[difficulty]}
+              </label>)}
+          </div>
+          {matchDifficulty === 'MIXED' && <p className="lede match-order">Easy → Medium → Medium → Hard → Easy</p>}
+        </fieldset>
+        <fieldset className="options" disabled={busy}>
+          <legend>Time limit</legend>
+          <div className="match-options">
+            {([3, 5, 10] as const).map(minutes => <label className="option match-option" key={minutes}>
+              <input type="radio" name="duration" checked={matchDuration === minutes}
+                onChange={() => setMatchDuration(minutes)}/>
+              {minutes} min
+            </label>)}
+          </div>
+        </fieldset>
+        <button className="primary wide" type="submit" disabled={busy}>{busy ? 'Creating invite…' : 'Create invite'}</button>
+      </form>
     </>}
     {view === 'menu' && <>
       <h1 tabIndex={-1}>New round</h1><p className="lede">Choose how you want to practice.</p>
@@ -230,6 +275,7 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
       }</span></li>)}</ul>
       <div className="actions">
         <button className="primary" disabled={busy} onClick={() => go('menu')}>New round</button>
+        <button className="secondary" disabled={busy} onClick={() => go('friend')}>Play a Friend</button>
       </div>
     </>}
   </Shell>;

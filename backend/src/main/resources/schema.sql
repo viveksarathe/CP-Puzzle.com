@@ -12,6 +12,53 @@ CREATE TABLE IF NOT EXISTS puzzle_versions (
     PRIMARY KEY (puzzle_id, version)
 );
 
+CREATE TABLE IF NOT EXISTS challenges (
+    challenge_id uuid PRIMARY KEY,
+    code text NOT NULL UNIQUE,
+    created_at timestamptz NOT NULL,
+    invite_expires_at timestamptz NOT NULL,
+    starts_at timestamptz,
+    ends_at timestamptz
+);
+
+ALTER TABLE challenges
+    ADD COLUMN IF NOT EXISTS difficulty text CHECK (difficulty IN ('EASY', 'MEDIUM', 'HARD', 'MIXED')),
+    ADD COLUMN IF NOT EXISTS duration_minutes integer NOT NULL DEFAULT 3 CHECK (duration_minutes IN (3, 5, 10));
+
+CREATE TABLE IF NOT EXISTS challenge_puzzles (
+    challenge_id uuid REFERENCES challenges,
+    position integer CHECK (position > 0),
+    puzzle_id text NOT NULL,
+    version integer NOT NULL,
+    PRIMARY KEY (challenge_id, position),
+    FOREIGN KEY (puzzle_id, version) REFERENCES puzzle_versions
+);
+
+CREATE TABLE IF NOT EXISTS challenge_players (
+    challenge_id uuid REFERENCES challenges,
+    slot integer CHECK (slot IN (1, 2)),
+    token_hash text NOT NULL,
+    joined_at timestamptz NOT NULL,
+    ready_at timestamptz,
+    PRIMARY KEY (challenge_id, slot)
+);
+
+CREATE TABLE IF NOT EXISTS challenge_attempts (
+    challenge_id uuid,
+    slot integer,
+    position integer NOT NULL,
+    attempt_id uuid,
+    answer jsonb NOT NULL,
+    verdict text NOT NULL,
+    submitted_at timestamptz NOT NULL,
+    PRIMARY KEY (challenge_id, slot, attempt_id),
+    FOREIGN KEY (challenge_id, slot) REFERENCES challenge_players,
+    FOREIGN KEY (challenge_id, position) REFERENCES challenge_puzzles
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS challenge_correct_position
+    ON challenge_attempts (challenge_id, slot, position) WHERE verdict = 'CORRECT';
+
 CREATE TABLE IF NOT EXISTS puzzle_votes (
     guest_id uuid,
     puzzle_id text,

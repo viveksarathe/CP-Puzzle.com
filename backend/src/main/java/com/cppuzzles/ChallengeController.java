@@ -1,0 +1,49 @@
+package com.cppuzzles;
+
+import static com.cppuzzles.ChallengeService.*;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/challenges")
+public class ChallengeController {
+    public record JoinRequest(String joinToken) {}
+    public record CreateRequest(Difficulty difficulty, Integer durationMinutes) {}
+
+    private final ChallengeService challenges;
+
+    ChallengeController(ChallengeService challenges) {
+        this.challenges = challenges;
+    }
+
+    @PostMapping
+    Entry create(@RequestBody(required = false) CreateRequest request) {
+        return request == null ? challenges.create(null, null)
+            : challenges.create(request.difficulty(), request.durationMinutes());
+    }
+
+    @PostMapping("/{code}/join")
+    Entry join(@PathVariable String code, @RequestHeader(name = "Authorization", required = false) String auth,
+               @RequestBody(required = false) JoinRequest request) {
+        return challenges.join(code, token(auth), request == null ? null : request.joinToken());
+    }
+
+    @PostMapping("/{code}/ready")
+    State ready(@PathVariable String code, @RequestHeader(name = "Authorization", required = false) String auth) {
+        return challenges.ready(code, token(auth));
+    }
+
+    @GetMapping("/{code}")
+    State get(@PathVariable String code, @RequestHeader(name = "Authorization", required = false) String auth) {
+        return challenges.get(code, token(auth));
+    }
+
+    @PutMapping("/{code}/attempts/{position}")
+    AttemptResult attempt(@PathVariable String code, @PathVariable int position, @RequestBody PuzzleModels.Attempt attempt,
+                          @RequestHeader(name = "Authorization", required = false) String auth) {
+        return challenges.attempt(code, token(auth), position, attempt);
+    }
+
+    private String token(String header) {
+        return header != null && header.startsWith("Bearer ") ? header.substring(7) : null;
+    }
+}

@@ -47,7 +47,11 @@ code{font-family:var(--mono);overflow-wrap:anywhere}
 
 a.secondary { color: var(--text); text-decoration: none; }
 a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
-.notice { padding: 10px; margin-bottom: 12px; background: #3d2f27; color: var(--red); border-radius: 8px; }
+.notice, .connection-notice { padding: 10px; margin-bottom: 12px; background: #3d2f27; color: var(--red); border-radius: 8px; }
+.connection-notice { max-width: 480px; margin: 0 auto; }
+.match-clock { font: 800 2.25rem var(--mono); font-variant-numeric: tabular-nums; margin: 8px 0 18px; color: var(--lime); }
+.match-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); text-align: center; }
+.progress-card > input { display: block; width: 100%; margin: 8px 0; padding: 8px; font: .85rem var(--mono); }
 .votes { margin-top: 14px; }
 .votes button[aria-pressed=true] { border-color: var(--lime); color: var(--lime); }
 blockquote { margin: 15px 0; padding: 10px 14px; border-left: 3px solid var(--green); background: var(--surface); }
@@ -60,3 +64,10 @@ blockquote { margin: 15px 0; padding: 10px 14px; border-left: 3px solid var(--gr
 button:disabled:not(.icon) { opacity: .72; }
 .problem .example + .example { margin-top: 8px; }
 .problem p.example { font-size: .875rem; color: var(--muted); }
+.match-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.match-option { flex: 1 0 auto; align-items: center; min-height: 44px; padding: 6px 8px; border: 1px solid var(--edge); border-radius: 7px; }
+.match-option input { margin: 0; }
+.match-option:has(input:checked) { border-color: var(--green); background: var(--surface); }
+.match-option:has(input:disabled) { cursor: default; }
+.match-order { font-size: .875rem; }
+.match-settings { margin-top: 9px; }

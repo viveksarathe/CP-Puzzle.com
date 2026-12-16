@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 
-export type View = 'home' | 'menu' | 'topics' | 'library' | 'progress' | 'play' | 'results';
+export type View = 'home' | 'menu' | 'topics' | 'library' | 'friend' | 'progress' | 'play' | 'results';
 
 export function Shell({ view, children, bar, go }: {
-  view: View; children: ReactNode; bar?: ReactNode; go: (view: View) => void;
+  view: View | 'challenge'; children: ReactNode; bar?: ReactNode; go: (view: View) => void;
 }) {
-  const active = view === 'home' || view === 'progress' ? view : 'menu';
+  const active = view === 'home' || view === 'progress' ? view : view === 'challenge' ? null : 'menu';
   return <div className="shell">
     <header>
       <button className="brand" onClick={() => go('home')}><span className="brand-mark" aria-hidden="true">{'{·}'}</span>CP Puzzles</button>

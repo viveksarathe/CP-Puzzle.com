@@ -1,0 +1,113 @@
+package com.cppuzzles;
+
+import static com.cppuzzles.PuzzleModels.*;
+
+import com.cppuzzles.ChallengeService.Difficulty;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import tools.jackson.databind.ObjectMapper;
+
+@Repository
+class ChallengeRepository {
+    record Match(UUID id, String code, Instant expiry, Instant start, Instant end,
+                 Difficulty difficulty, int durationMinutes) {}
+    record Player(int slot, String hash, boolean ready) {}
+    record Pinned(int position, String puzzleId, int version) {}
+    record SavedAttempt(int position, Answer answer, Verdict verdict) {}
+
+    private final JdbcClient jdbc;
+    private final ObjectMapper json;
+
+    ChallengeRepository(JdbcClient jdbc, ObjectMapper json) {
+        this.jdbc = jdbc;
+        this.json = json;
+    }
+
+    void create(Match match, Instant now, List<Summary> pack) {
+        jdbc.sql("""
+            INSERT INTO challenges (challenge_id, code, created_at, invite_expires_at, difficulty, duration_minutes)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """).params(match.id(), match.code(), timestamp(now), timestamp(match.expiry()),
+                match.difficulty().name(), match.durationMinutes()).update();
+        for (int i = 0; i < pack.size(); i++) {
+            Summary puzzle = pack.get(i);
+            jdbc.sql("INSERT INTO challenge_puzzles VALUES (?, ?, ?, ?)")
+                .params(match.id(), i + 1, puzzle.id(), puzzle.version()).update();
+        }
+    }
+
+    Optional<Match> lock(String code) {
+        return jdbc.sql("SELECT * FROM challenges WHERE code = ? FOR UPDATE").param(code)
+            .query((rs, row) -> {
+                String difficulty = rs.getString("difficulty");
+                return new Match(rs.getObject("challenge_id", UUID.class), rs.getString("code"),
+                    instant(rs.getObject("invite_expires_at", OffsetDateTime.class)),
+                    instant(rs.getObject("starts_at", OffsetDateTime.class)),
+                    instant(rs.getObject("ends_at", OffsetDateTime.class)),
+                    difficulty == null ? null : Difficulty.valueOf(difficulty), rs.getInt("duration_minutes"));
+            }).optional();
+    }
+
+    List<Player> players(UUID id) {
+        return jdbc.sql("""
+            SELECT slot, token_hash, ready_at IS NOT NULL FROM challenge_players
+            WHERE challenge_id = ? ORDER BY slot
+            """).param(id).query((rs, row) -> new Player(rs.getInt(1), rs.getString(2), rs.getBoolean(3))).list();
+    }
+
+    void addPlayer(UUID id, int slot, String hash, Instant now) {
+        jdbc.sql("""
+            INSERT INTO challenge_players (challenge_id, slot, token_hash, joined_at) VALUES (?, ?, ?, ?)
+            """).params(id, slot, hash, timestamp(now)).update();
+    }
+
+    void ready(UUID id, int slot, Instant now) {
+        jdbc.sql("""
+            UPDATE challenge_players SET ready_at = COALESCE(ready_at, ?) WHERE challenge_id = ? AND slot = ?
+            """).params(timestamp(now), id, slot).update();
+    }
+
+    void schedule(UUID id, Instant start, Instant end) {
+        jdbc.sql("UPDATE challenges SET starts_at = ?, ends_at = ? WHERE challenge_id = ?")
+            .params(timestamp(start), timestamp(end), id).update();
+    }
+
+    List<Pinned> pack(UUID id) {
+        return jdbc.sql("""
+            SELECT position, puzzle_id AS "puzzleId", version FROM challenge_puzzles WHERE challenge_id = ? ORDER BY position
+            """).param(id).query(Pinned.class).list();
+    }
+
+    int score(UUID id, int slot) {
+        return jdbc.sql("""
+            SELECT count(*) FROM challenge_attempts WHERE challenge_id = ? AND slot = ? AND verdict = 'CORRECT'
+            """).params(id, slot).query(Integer.class).single();
+    }
+
+    Optional<SavedAttempt> attempt(UUID id, int slot, UUID attempt) {
+        return jdbc.sql("""
+            SELECT position, answer, verdict FROM challenge_attempts
+            WHERE challenge_id = ? AND slot = ? AND attempt_id = ?
+            """).params(id, slot, attempt).query((rs, row) -> new SavedAttempt(rs.getInt(1),
+                json.readValue(rs.getString(2), Answer.class), Verdict.valueOf(rs.getString(3)))).optional();
+    }
+
+    void save(UUID id, int slot, int position, UUID attemptId, Answer answer, Verdict verdict, Instant now) {
+        jdbc.sql("INSERT INTO challenge_attempts VALUES (?, ?, ?, ?, ?::jsonb, ?, ?)")
+            .params(id, slot, position, attemptId, json.writeValueAsString(answer), verdict.name(), timestamp(now)).update();
+    }
+
+    private static OffsetDateTime timestamp(Instant instant) {
+        return instant.atOffset(ZoneOffset.UTC);
+    }
+
+    private static Instant instant(OffsetDateTime timestamp) {
+        return timestamp == null ? null : timestamp.toInstant();
+    }
+}

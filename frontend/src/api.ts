@@ -1,6 +1,11 @@
 export type PuzzleType = 'BUILD' | 'REPAIR' | 'PROVE_OR_BREAK';
 export type Verdict = 'CORRECT' | 'KNOWN_WRONG' | 'UNREVIEWED';
 export type Vote = 'UP' | 'DOWN';
+export type MatchDifficulty = 'EASY' | 'MEDIUM' | 'HARD' | 'MIXED';
+export type MatchDuration = 3 | 5 | 10;
+export const matchDifficultyLabels: Record<MatchDifficulty, string> = {
+  EASY: 'Easy', MEDIUM: 'Medium', HARD: 'Hard', MIXED: 'Mixed',
+};
 export interface Summary {
   id: string;
   version: number;
@@ -47,15 +52,36 @@ export interface Solution {
   pair?: Pair;
 }
 export type Plan = { blockIds: string[] } | Pair;
+export type Attempt = Plan & { version: number; attemptId: string };
+export interface Match {
+  code: string;
+  phase: 'LOBBY' | 'COUNTDOWN' | 'PLAYING' | 'FINISHED';
+  serverTime: string;
+  startsAt?: string;
+  endsAt?: string;
+  difficulty: MatchDifficulty | null;
+  durationMinutes: MatchDuration;
+  ready: boolean;
+  friendJoined: boolean;
+  friendReady: boolean;
+  position?: number;
+  packSize?: number;
+  puzzle?: Puzzle;
+  results?: { yourScore: number; friendScore: number; outcome: 'WIN' | 'LOSS' | 'DRAW'; reviews: Review[] };
+}
+export interface Review { id: string; version: number; title: string; solution: Solution }
+export interface Entry { inviteUrl: string; participantToken: string; state: Match }
+
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
 
-export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+export async function api<T>(path: string, method = 'GET', body?: unknown, token?: string): Promise<T> {
   const headers = new Headers();
   if (body !== undefined) headers.set('Content-Type', 'application/json');
+  if (token) headers.set('Authorization', `Bearer ${token}`);
   let response: Response;
   try {
     response = await fetch(`${baseUrl}/api${path}`, {

@@ -21,6 +21,10 @@ public final class PuzzleModels {
                          List<Choice> verdicts, List<Choice> evidence, Feedback startingFeedback,
                          List<Example> examples) {}
     public record Answer(Integer version, List<String> blockIds, String verdict, String evidenceId) {}
+    public record Attempt(java.util.UUID attemptId, Integer version, List<String> blockIds,
+                          String verdict, String evidenceId) {
+        Answer answer() { return new Answer(version, blockIds, verdict, evidenceId); }
+    }
     public record Feedback(Verdict verdict, String message, String input, String actual, String expected) {}
     public record Wrong(List<String> plan, String message, String input, String actual, String expected) {}
     public record Pair(String verdict, String evidenceId) {}

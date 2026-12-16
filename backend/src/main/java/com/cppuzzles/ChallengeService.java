@@ -1,0 +1,245 @@
+package com.cppuzzles;
+
+import static com.cppuzzles.ChallengeRepository.*;
+import static com.cppuzzles.PuzzleModels.*;
+import static org.springframework.http.HttpStatus.*;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class ChallengeService {
+    public enum Phase { LOBBY, COUNTDOWN, PLAYING, FINISHED }
+    public enum Outcome { WIN, LOSS, DRAW }
+    public enum Difficulty { EASY, MEDIUM, HARD, MIXED }
+    public record Review(String id, int version, String title, Solution solution) {}
+    public record Results(int yourScore, int friendScore, Outcome outcome, List<Review> reviews) {}
+    public record State(String code, Phase phase, Instant serverTime, Instant startsAt, Instant endsAt,
+                        Difficulty difficulty, int durationMinutes, boolean ready, boolean friendJoined, boolean friendReady,
+                        Integer position, Integer packSize, Puzzle puzzle, Results results) {}
+    public record Entry(String inviteUrl, String participantToken, State state) {}
+    public record AttemptResult(Verdict verdict) {}
+
+    private final ChallengeRepository repository;
+    private final PuzzleService puzzles;
+    private final PuzzleGrader grader;
+    private final Clock clock;
+    private final String webOrigin;
+    private final SecureRandom random = new SecureRandom();
+
+    ChallengeService(ChallengeRepository repository, PuzzleService puzzles, PuzzleGrader grader,
+                     Clock clock, @Value("${app.web-origin}") String webOrigin) {
+        this.repository = repository;
+        this.puzzles = puzzles;
+        this.grader = grader;
+        this.clock = clock;
+        this.webOrigin = webOrigin;
+    }
+
+    @Transactional
+    public Entry create(Difficulty difficulty, Integer durationMinutes) {
+        Difficulty selectedDifficulty = difficulty == null ? Difficulty.MIXED : difficulty;
+        int minutes = durationMinutes == null ? 3 : durationMinutes;
+        if (minutes != 3 && minutes != 5 && minutes != 10) {
+            throw new ResponseStatusException(BAD_REQUEST, "Choose a duration of 3, 5, or 10 minutes.");
+        }
+        List<Summary> pack = makePack(selectedDifficulty);
+        Instant now = now();
+        Match match = new Match(UUID.randomUUID(), randomToken(12), now.plus(7, ChronoUnit.DAYS), null, null,
+            selectedDifficulty, minutes);
+        repository.create(match, now, pack);
+        String token = randomToken(32);
+        repository.addPlayer(match.id(), 1, hash(token), now);
+        return entry(match, repository.players(match.id()).getFirst(), token, now);
+    }
+
+    private List<Summary> makePack(Difficulty difficulty) {
+        List<Difficulty> order = difficulty == Difficulty.MIXED
+            ? List.of(Difficulty.EASY, Difficulty.MEDIUM, Difficulty.MEDIUM, Difficulty.HARD, Difficulty.EASY)
+            : Collections.nCopies(5, difficulty);
+        List<Summary> available = new ArrayList<>(puzzles.list(null, null));
+        Collections.shuffle(available, random);
+        List<Summary> pack = new ArrayList<>(order.size());
+        for (Difficulty level : order) {
+            Summary next = available.stream().filter(puzzle -> level.name().equalsIgnoreCase(puzzle.difficulty()))
+                .findFirst().orElseThrow(() -> new ResponseStatusException(SERVICE_UNAVAILABLE,
+                    "There are not enough puzzles for this difficulty."));
+            pack.add(next);
+            available.remove(next);
+        }
+        return pack;
+    }
+
+    @Transactional
+    public Entry join(String code, String token, String joinToken) {
+        Match match = lock(code);
+        Instant now = now();
+        List<Player> players = repository.players(match.id());
+        if (token != null) return entry(match, authenticate(players, token), token, now);
+        ensureActiveInvite(match, now);
+        if (joinToken == null || !joinToken.matches("[A-Za-z0-9_-]{43}")) {
+            throw new ResponseStatusException(BAD_REQUEST, "Provide a valid join token.");
+        }
+        String tokenHash = hash(joinToken);
+        if (players.size() == 2) {
+            Player friend = players.get(1);
+            if (matches(friend, tokenHash)) return entry(match, friend, joinToken, now);
+            throw new ResponseStatusException(CONFLICT, "Both guest slots are taken.");
+        }
+        repository.addPlayer(match.id(), 2, tokenHash, now);
+        return entry(match, new Player(2, tokenHash, false), joinToken, now);
+    }
+
+    @Transactional
+    public State get(String code, String token) {
+        Match match = lock(code);
+        return state(match, authenticate(repository.players(match.id()), token), now());
+    }
+
+    @Transactional
+    public State ready(String code, String token) {
+        Match match = lock(code);
+        List<Player> players = repository.players(match.id());
+        Player player = authenticate(players, token);
+        Instant now = now();
+        ensureActiveInvite(match, now);
+        if (match.start() == null) {
+            repository.ready(match.id(), player.slot(), now);
+            player = new Player(player.slot(), player.hash(), true);
+            if (repository.players(match.id()).stream().filter(Player::ready).count() == 2) {
+                Instant start = now.plusSeconds(5);
+                Instant end = start.plus(match.durationMinutes(), ChronoUnit.MINUTES);
+                repository.schedule(match.id(), start, end);
+                match = new Match(match.id(), match.code(), match.expiry(), start, end,
+                    match.difficulty(), match.durationMinutes());
+            }
+        }
+        return state(match, player, now);
+    }
+
+    @Transactional
+    public AttemptResult attempt(String code, String token, int position, Attempt request) {
+        Match match = lock(code);
+        Player player = authenticate(repository.players(match.id()), token);
+        if (request.attemptId() == null || request.version() == null || request.version() < 1 || position < 1) {
+            throw new ResponseStatusException(BAD_REQUEST, "Provide an attempt ID, position, and puzzle version.");
+        }
+        var previous = repository.attempt(match.id(), player.slot(), request.attemptId());
+        if (previous.isPresent()) {
+            var saved = previous.get();
+            if (saved.position() != position || !saved.answer().equals(request.answer())) {
+                throw new ResponseStatusException(CONFLICT, "That attempt ID already has a different submission.");
+            }
+            return new AttemptResult(saved.verdict());
+        }
+
+        Instant now = now();
+        ensureActiveInvite(match, now);
+        if (phase(match, now) != Phase.PLAYING) {
+            throw new ResponseStatusException(CONFLICT, "The match is outside its playing time.");
+        }
+        List<Pinned> pack = repository.pack(match.id());
+        if (position > pack.size() || position != repository.score(match.id(), player.slot()) + 1
+            || pack.get(position - 1).version() != request.version()) {
+            throw new ResponseStatusException(CONFLICT, "Refresh to get the active puzzle.");
+        }
+        Pinned pinned = pack.get(position - 1);
+        Verdict verdict = grader.grade(puzzles.load(pinned.puzzleId(), pinned.version()), request.answer()).verdict();
+        repository.save(match.id(), player.slot(), position, request.attemptId(), request.answer(), verdict, now);
+        return new AttemptResult(verdict);
+    }
+
+    private State state(Match match, Player player, Instant now) {
+        ensureActiveInvite(match, now);
+        var friend = repository.players(match.id()).stream().filter(other -> other.slot() != player.slot()).findFirst();
+        Phase phase = phase(match, now);
+        Integer position = null;
+        Integer packSize = null;
+        Puzzle puzzle = null;
+        Results results = null;
+        if (phase == Phase.PLAYING || phase == Phase.FINISHED) {
+            var pack = repository.pack(match.id());
+            int score = repository.score(match.id(), player.slot());
+            packSize = pack.size();
+            if (phase == Phase.PLAYING && score < packSize) {
+                position = score + 1;
+                Pinned pinned = pack.get(score);
+                puzzle = puzzles.load(pinned.puzzleId(), pinned.version()).puzzle();
+            }
+            if (phase == Phase.FINISHED) {
+                int otherScore = repository.score(match.id(), friend.orElseThrow().slot());
+                var reviews = pack.stream().limit(score + 1L).map(pinned -> {
+                    var definition = puzzles.load(pinned.puzzleId(), pinned.version());
+                    return new Review(pinned.puzzleId(), pinned.version(), definition.puzzle().title(), definition.solution());
+                }).toList();
+                Outcome outcome = score == otherScore ? Outcome.DRAW : score > otherScore ? Outcome.WIN : Outcome.LOSS;
+                results = new Results(score, otherScore, outcome, reviews);
+            }
+        }
+        return new State(match.code(), phase, now, match.start(), match.end(), match.difficulty(), match.durationMinutes(),
+            player.ready(), friend.isPresent(),
+            friend.map(Player::ready).orElse(false), position, packSize, puzzle, results);
+    }
+
+    private Match lock(String code) {
+        return repository.lock(code).orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Invite not found."));
+    }
+
+    private Entry entry(Match match, Player player, String token, Instant now) {
+        return new Entry(webOrigin + "/challenge/" + match.code(), token, state(match, player, now));
+    }
+
+    private void ensureActiveInvite(Match match, Instant now) {
+        if (match.start() == null && !now.isBefore(match.expiry())) {
+            throw new ResponseStatusException(GONE, "This invite has expired.");
+        }
+    }
+
+    private Phase phase(Match match, Instant now) {
+        if (match.start() == null) return Phase.LOBBY;
+        if (now.isBefore(match.start())) return Phase.COUNTDOWN;
+        if (now.isBefore(match.end())) return Phase.PLAYING;
+        return Phase.FINISHED;
+    }
+
+    private Player authenticate(List<Player> players, String token) {
+        if (token != null && token.length() == 43) {
+            String tokenHash = hash(token);
+            return players.stream().filter(player -> matches(player, tokenHash)).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, "Invalid participant token."));
+        }
+        throw new ResponseStatusException(UNAUTHORIZED, "A participant token is required.");
+    }
+
+    private boolean matches(Player player, String hash) {
+        return MessageDigest.isEqual(player.hash().getBytes(StandardCharsets.UTF_8), hash.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String hash(String token) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private String randomToken(int size) {
+        byte[] bytes = new byte[size];
+        random.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private Instant now() {
+        return clock.instant().truncatedTo(ChronoUnit.MICROS);
+    }
+}

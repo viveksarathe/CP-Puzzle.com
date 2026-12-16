@@ -13,6 +13,7 @@ export interface EditorProps {
   busy: boolean;
   locked?: boolean;
   finished?: boolean;
+  friend?: boolean;
   error?: string;
   onRetry: () => void;
   onReveal?: () => void;
@@ -80,7 +81,7 @@ export function SolutionDetails({ solution, puzzle }: {solution: Solution; puzzl
 }
 
 export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, solution, busy,
-  locked, finished, error, onRetry, onReveal }: EditorProps) {
+  locked, finished, friend, error, onRetry, onReveal }: EditorProps) {
   const [inspector, setInspector] = useState('');
   const feedbackArea = useRef<HTMLElement>(null);
   const disabled = Boolean(busy || locked || finished);
@@ -178,11 +179,13 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
     {feedback && <section ref={feedbackArea} tabIndex={-1} role="status"
       className={`feedback ${feedback.verdict === 'CORRECT' ? 'good' : ''}`}>
       <h2>{feedback.verdict === 'CORRECT' ? 'Correct solution' : feedback.input ? 'Fails on this test' : 'Check your solution'}</h2>
-      <CaseDetails feedback={feedback}/>
+      {friend ? <p>{feedback.verdict === 'CORRECT' ? 'Loading the next puzzle.' :
+        feedback.verdict === 'UNREVIEWED' ? 'This answer is unreviewed.' : 'Try another answer.'}</p>
+        : <CaseDetails feedback={feedback}/>}
       {feedback.verdict !== 'CORRECT' && !finished && <div className="actions">
         <button className="secondary" disabled={busy} onClick={onRetry}>Try again</button>
         {onReveal && <button className="secondary" disabled={busy} onClick={onReveal}>Show solution</button>}
-        {feedback.verdict === 'UNREVIEWED' &&
+        {!friend && feedback.verdict === 'UNREVIEWED' &&
           <button className="secondary" disabled={reportStatus.busy || reportStatus.sent}
             onClick={() => void report()}>{reportStatus.sent ? 'Plan reported' : 'Report plan'}</button>}
       </div>}
@@ -190,8 +193,8 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
     </section>}
     {error && <p className="notice" role="alert">{error}</p>}
     {solution && <section className="feedback good"><h2>Reviewed solution</h2><SolutionDetails solution={solution} puzzle={puzzle}/></section>}
-    {finished && <VoteControls key={`${puzzle.id}:${puzzle.version}`} id={puzzle.id} version={puzzle.version}/>}
-    {!finished && puzzle.blocks && <section className="bank" aria-labelledby="bank-title">
+    {finished && !friend && <VoteControls key={`${puzzle.id}:${puzzle.version}`} id={puzzle.id} version={puzzle.version}/>}
+    {(!finished || friend) && puzzle.blocks && <section className="bank" aria-labelledby="bank-title">
       <h2 id="bank-title">Function blocks</h2>
       <div className="blocks">{puzzle.blocks.map(block => {
         const selected = blockIds.includes(block.id);

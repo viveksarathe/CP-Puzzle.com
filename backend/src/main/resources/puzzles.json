@@ -1,0 +1,1633 @@
+[
+  {
+    "puzzle": {
+      "id": "meetings",
+      "title": "Maximum meetings",
+      "topic": "Greedy",
+      "input": "[1, 4], [2, 3], [4, 6]",
+      "output": "2",
+      "constraints": "Each meeting has a start strictly before its end. The input may be in any order. Attend each meeting in full.",
+      "statement": "Given a list of meetings, return the maximum number you can attend. A meeting may start exactly when the previous one ends.",
+      "difficulty": "Medium",
+      "version": 1,
+      "type": "BUILD",
+      "blocks": [
+        {
+          "id": "pick",
+          "name": "pickCompatibleMeetings",
+          "description": "Keep meetings that fit",
+          "input": "A list of meetings in the order you want to consider them.",
+          "output": "A list of compatible meetings, kept in the order they were chosen.",
+          "note": "This function never sorts. After taking a meeting, it skips any later entry whose start is before the last chosen end. Touching endpoints are allowed.",
+          "code": "using Meeting = std::pair<int, int>;\n\nstd::vector<Meeting> pickCompatibleMeetings(\n    const std::vector<Meeting>& meetings\n) {\n    std::vector<Meeting> chosen;\n    for (const auto& meeting : meetings) {\n        if (chosen.empty() || meeting.first >= chosen.back().second) {\n            chosen.push_back(meeting);\n        }\n    }\n    return chosen;\n}"
+        },
+        {
+          "id": "start",
+          "name": "sortByStartTime",
+          "description": "Earliest start first",
+          "input": "A list of meetings as (start, end) pairs.",
+          "output": "The same meetings, ordered by earliest start time.",
+          "note": "Equal start times are tied by end time. An early meeting can also be long enough to block several later meetings.",
+          "code": "using Meeting = std::pair<int, int>;\n\nstd::vector<Meeting> sortByStartTime(std::vector<Meeting> meetings) {\n    std::sort(meetings.begin(), meetings.end());\n    return meetings;\n}"
+        },
+        {
+          "id": "count",
+          "name": "countMeetings",
+          "description": "Return the list length",
+          "input": "A list of meetings or merged intervals.",
+          "output": "One number, the size of the list it receives.",
+          "note": "The function counts every entry. It performs no overlap checks.",
+          "code": "using Meeting = std::pair<int, int>;\n\nstd::size_t countMeetings(const std::vector<Meeting>& meetings) {\n    return meetings.size();\n}"
+        },
+        {
+          "id": "short",
+          "name": "sortByDuration",
+          "description": "Shortest meeting first",
+          "input": "A list of meetings with start time strictly before end time.",
+          "output": "The same meetings, ordered by increasing duration.",
+          "note": "Equal durations are tied by start time. A short meeting can still overlap two longer meetings that fit together.",
+          "code": "using Meeting = std::pair<int, int>;\n\nstd::vector<Meeting> sortByDuration(std::vector<Meeting> meetings) {\n    std::sort(meetings.begin(), meetings.end(), [](auto a, auto b) {\n        long long aLength = 1LL * a.second - a.first;\n        long long bLength = 1LL * b.second - b.first;\n        return std::tie(aLength, a.first) < std::tie(bLength, b.first);\n    });\n    return meetings;\n}"
+        },
+        {
+          "id": "end",
+          "name": "sortByEndTime",
+          "description": "Earliest finish first",
+          "input": "A list of meetings, each with a start and an end.",
+          "output": "The same meetings, ordered by earliest end time.",
+          "note": "Equal end times are tied by start time. This prepares the list for a greedy selection that leaves time for later meetings.",
+          "code": "using Meeting = std::pair<int, int>;\n\nstd::vector<Meeting> sortByEndTime(std::vector<Meeting> meetings) {\n    std::sort(meetings.begin(), meetings.end(), [](auto a, auto b) {\n        return std::tie(a.second, a.first)\n             < std::tie(b.second, b.first);\n    });\n    return meetings;\n}"
+        },
+        {
+          "id": "merge",
+          "name": "mergeOverlaps",
+          "description": "Combine overlapping intervals",
+          "input": "A list of meeting intervals in any order.",
+          "output": "A list of merged intervals in start-time order.",
+          "note": "Overlapping intervals are combined. Intervals that only touch stay separate. A merged interval represents covered time and can contain several meetings.",
+          "code": "using Meeting = std::pair<int, int>;\n\nstd::vector<Meeting> mergeOverlaps(std::vector<Meeting> meetings) {\n    std::sort(meetings.begin(), meetings.end());\n    std::vector<Meeting> merged;\n    for (const auto& meeting : meetings) {\n        if (merged.empty() || meeting.first >= merged.back().second) {\n            merged.push_back(meeting);\n        } else {\n            merged.back().second = std::max(merged.back().second,\n                                            meeting.second);\n        }\n    }\n    return merged;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "end",
+          "pick",
+          "count"
+        ]
+      ],
+      "acceptedPairs": [],
+      "explanation": "Choosing the compatible meeting that finishes earliest leaves as much time as possible for the meetings still to come.",
+      "wrong": [
+        {
+          "plan": [
+            "start",
+            "pick",
+            "count"
+          ],
+          "message": "Taking the earliest start can use up time you need for two shorter meetings.",
+          "input": "[0, 10], [1, 2], [2, 3]",
+          "actual": "1",
+          "expected": "2"
+        },
+        {
+          "plan": [
+            "short",
+            "pick",
+            "count"
+          ],
+          "message": "The shortest meeting can overlap two longer meetings that fit together.",
+          "input": "[0, 4], [3, 5], [4, 8]",
+          "actual": "1",
+          "expected": "2"
+        },
+        {
+          "plan": [
+            "count"
+          ],
+          "message": "Counting every meeting also counts meetings that clash.",
+          "input": "[0, 3], [1, 4]",
+          "actual": "2",
+          "expected": "1"
+        },
+        {
+          "plan": [
+            "merge",
+            "count"
+          ],
+          "message": "A merged interval can cover several meetings. Its size says nothing about how many meetings you can attend.",
+          "input": "[0, 2], [1, 3], [2, 4]",
+          "actual": "1",
+          "expected": "2"
+        }
+      ]
+    }
+  },
+  {
+    "puzzle": {
+      "id": "ranges",
+      "title": "Fast range sums",
+      "topic": "Prefix sums",
+      "input": "[4, 1, 7, 2], queries [1, 3], [0, 1]",
+      "output": "[10, 5]",
+      "constraints": "Use zero-based indices. The array is static. There can be up to 200,000 values and 200,000 queries.",
+      "statement": "Given an array and a batch of inclusive range queries, return each range sum in the original query order. Aim for linear total time in the number of values and queries.",
+      "difficulty": "Easy",
+      "version": 1,
+      "type": "BUILD",
+      "blocks": [
+        {
+          "id": "scan",
+          "name": "sumEachRange",
+          "description": "Sum every range separately",
+          "input": "The array and valid zero-based inclusive queries [left, right].",
+          "output": "One sum per query, in the original query order.",
+          "note": "The loop revisits any values shared by different queries. For N values and Q queries, it can take O(N × Q) time.",
+          "code": "std::vector<long long> sumEachRange(\n    const std::vector<int>& values,\n    const std::vector<std::pair<int, int>>& queries\n) {\n    std::vector<long long> answers;\n    for (auto [left, right] : queries) {\n        long long sum = 0;\n        for (int i = left; i <= right; ++i) {\n            sum += values[i];\n        }\n        answers.push_back(sum);\n    }\n    return answers;\n}"
+        },
+        {
+          "id": "answer",
+          "name": "answerFromPrefix",
+          "description": "Use two prefix totals",
+          "input": "A prefix table and valid zero-based inclusive queries [left, right].",
+          "output": "One sum per query, in the original query order.",
+          "note": "Subtracting prefix[left] removes everything before the left boundary. Each query takes constant time after preprocessing.",
+          "code": "std::vector<long long> answerFromPrefix(\n    const std::vector<long long>& prefix,\n    const std::vector<std::pair<int, int>>& queries\n) {\n    std::vector<long long> answers;\n    for (auto [left, right] : queries) {\n        answers.push_back(prefix[right + 1] - prefix[left]);\n    }\n    return answers;\n}"
+        },
+        {
+          "id": "order",
+          "name": "sortValues",
+          "description": "Sort the array",
+          "input": "An array of values.",
+          "output": "A copy of those values sorted in ascending order.",
+          "note": "The query positions stay fixed. If sorting moves values, a query can select a different range of values.",
+          "code": "std::vector<int> sortValues(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        },
+        {
+          "id": "prefix",
+          "name": "buildPrefixSums",
+          "description": "Precompute cumulative totals",
+          "input": "The original array, in its original order.",
+          "output": "A table with one extra entry. prefix[i] is the sum of the first i values.",
+          "note": "The first entry is zero so queries starting at index 0 use the same formula. The separate query list stays available for the next block.",
+          "code": "std::vector<long long> buildPrefixSums(const std::vector<int>& values) {\n    std::vector<long long> prefix(values.size() + 1, 0);\n    for (std::size_t i = 0; i < values.size(); ++i) {\n        prefix[i + 1] = prefix[i] + values[i];\n    }\n    return prefix;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "prefix",
+          "answer"
+        ]
+      ],
+      "acceptedPairs": [],
+      "explanation": "Compute cumulative totals once. Each query then subtracts two totals in constant time.",
+      "wrong": [
+        {
+          "plan": [
+            "scan"
+          ],
+          "message": "Rescanning every range can take up to 40 billion element visits at the largest input size. Build something reusable first."
+        },
+        {
+          "plan": [
+            "order",
+            "prefix",
+            "answer"
+          ],
+          "message": "Sorting rearranges the values, but the queries refer to their original positions.",
+          "input": "[4, 1, 7, 2], query [0, 1]",
+          "actual": "[3]",
+          "expected": "[5]"
+        }
+      ]
+    }
+  },
+  {
+    "puzzle": {
+      "id": "routes",
+      "title": "Cheapest route",
+      "topic": "Graphs",
+      "input": "S→T (8), S→A (2), A→T (3)",
+      "output": "5",
+      "constraints": "Edges are directed. All weights are nonnegative. The minimum is based on the sum of edge costs.",
+      "statement": "Given a directed graph with nonnegative edge costs, return the minimum total cost to travel from S to T. Return -1 if there is no route.",
+      "difficulty": "Medium",
+      "version": 1,
+      "type": "BUILD",
+      "blocks": [
+        {
+          "id": "extract",
+          "name": "readTargetDistance",
+          "description": "Return one distance",
+          "input": "A distance table and a valid target vertex.",
+          "output": "The distance stored at the target, including -1 for unreachable.",
+          "note": "The previous block determines whether the table measures hops or total cost. This block simply reads the selected entry.",
+          "code": "long long readTargetDistance(\n    const std::vector<long long>& distance, int target\n) {\n    return distance[target];\n}"
+        },
+        {
+          "id": "bfs",
+          "name": "runBfs",
+          "description": "Minimize the number of edges",
+          "input": "An adjacency list and a valid starting vertex.",
+          "output": "The minimum number of edges from the start to each vertex, or -1 if unreachable.",
+          "note": "Every edge contributes exactly one step. Its stored weight does not affect BFS.",
+          "code": "using Graph = std::vector<std::vector<std::pair<int, int>>>;\n\nstd::vector<long long> runBfs(const Graph& graph, int start) {\n    std::vector<long long> distance(graph.size(), -1);\n    std::queue<int> pending;\n    distance[start] = 0;\n    pending.push(start);\n    while (!pending.empty()) {\n        int vertex = pending.front();\n        pending.pop();\n        for (const auto& edge : graph[vertex]) {\n            int next = edge.first;\n            if (distance[next] != -1) continue;\n            distance[next] = distance[vertex] + 1;\n            pending.push(next);\n        }\n    }\n    return distance;\n}"
+        },
+        {
+          "id": "adj",
+          "name": "buildAdjacencyList",
+          "description": "Group outgoing edges",
+          "input": "A vertex count and directed edges (from, to, weight), using zero-based vertex IDs.",
+          "output": "An outgoing edge list per vertex. Entries are stored as (to, weight).",
+          "note": "A directed edge is stored only at its starting vertex. Duplicate edges are preserved.",
+          "code": "using Graph = std::vector<std::vector<std::pair<int, int>>>;\n\nGraph buildAdjacencyList(\n    int n, const std::vector<std::tuple<int, int, int>>& edges\n) {\n    Graph graph(n);\n    for (auto [from, to, weight] : edges) {\n        graph[from].push_back({to, weight});\n    }\n    return graph;\n}"
+        },
+        {
+          "id": "dijkstra",
+          "name": "runDijkstra",
+          "description": "Minimize the total weight",
+          "input": "An adjacency list with nonnegative edge weights and a valid starting vertex.",
+          "output": "The minimum total cost from the start to each vertex, or -1 if unreachable.",
+          "note": "The priority queue explores the cheapest distance found so far. It skips older entries when a cheaper path to the same vertex has already been found.",
+          "code": "using Graph = std::vector<std::vector<std::pair<int, int>>>;\n\nstd::vector<long long> runDijkstra(const Graph& graph, int start) {\n    using Entry = std::pair<long long, int>;\n    std::priority_queue<Entry, std::vector<Entry>, std::greater<Entry>> pending;\n    std::vector<long long> distance(graph.size(), -1);\n    distance[start] = 0;\n    pending.push({0, start});\n    while (!pending.empty()) {\n        auto [cost, vertex] = pending.top();\n        pending.pop();\n        if (cost != distance[vertex]) continue;\n        for (auto [next, weight] : graph[vertex]) {\n            long long candidate = cost + weight;\n            if (distance[next] != -1 && candidate >= distance[next]) continue;\n            distance[next] = candidate;\n            pending.push({candidate, next});\n        }\n    }\n    return distance;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "adj",
+          "dijkstra",
+          "extract"
+        ]
+      ],
+      "acceptedPairs": [],
+      "explanation": "Dijkstra tracks the cheapest total cost seen so far. Nonnegative edge weights mean a later step cannot reduce that total.",
+      "wrong": [
+        {
+          "plan": [
+            "adj",
+            "bfs",
+            "extract"
+          ],
+          "message": "BFS counts edges. It can prefer a more expensive direct route and returns an edge count here.",
+          "input": "S→T (8), S→A (2), A→T (3)",
+          "actual": "1",
+          "expected": "5"
+        }
+      ]
+    }
+  },
+  {
+    "puzzle": {
+      "id": "second-score",
+      "title": "Second distinct score",
+      "topic": "Arrays",
+      "difficulty": "Easy",
+      "version": 1,
+      "type": "BUILD",
+      "statement": "Return the second-smallest distinct score.",
+      "constraints": "There are at least two distinct scores.",
+      "input": "[2, 2, 8, 5]",
+      "output": "5",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "sortAscending",
+          "description": "Order values from smallest to largest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from smallest to largest.",
+          "code": "std::vector<int> sortAscending(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "readSecond",
+          "description": "Return the value at index 1.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Return the value at index 1.",
+          "code": "long long readSecond(const std::vector<int>& values) {\n    return values[1];\n}"
+        },
+        {
+          "id": "good",
+          "name": "collectDistinct",
+          "description": "Sort and keep exactly one copy of each distinct value.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Sort and keep exactly one copy of each distinct value.",
+          "code": "std::vector<int> collectDistinct(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    values.erase(std::unique(values.begin(), values.end()), values.end());\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "Sorting alone lets a duplicate of the smallest score occupy index 1.",
+          "input": "[2, 2, 8, 5]",
+          "actual": "2",
+          "expected": "5"
+        }
+      ],
+      "explanation": "Sort the scores and remove duplicate copies before reading the second entry."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "distinct-count",
+      "title": "Unique submissions",
+      "topic": "Arrays",
+      "difficulty": "Easy",
+      "version": 1,
+      "type": "BUILD",
+      "statement": "Return how many distinct submission IDs appear in the list.",
+      "constraints": "Repeated IDs can occur anywhere.",
+      "input": "[4, 1, 4, 1]",
+      "output": "2",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "eraseAdjacentDuplicates",
+          "description": "Keep one value from each consecutive run.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Keep one value from each consecutive run.",
+          "code": "std::vector<int> eraseAdjacentDuplicates(std::vector<int> values) {\n    values.erase(std::unique(values.begin(), values.end()), values.end());\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "countValues",
+          "description": "Return the number of values.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Return the number of values.",
+          "code": "long long countValues(const std::vector<int>& values) {\n    return static_cast<long long>(values.size());\n}"
+        },
+        {
+          "id": "good",
+          "name": "collectDistinct",
+          "description": "Sort and keep exactly one copy of each distinct value.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Sort and keep exactly one copy of each distinct value.",
+          "code": "std::vector<int> collectDistinct(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    values.erase(std::unique(values.begin(), values.end()), values.end());\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "Removing adjacent duplicates misses repeated IDs separated by other entries.",
+          "input": "[4, 1, 4, 1]",
+          "actual": "4",
+          "expected": "2"
+        }
+      ],
+      "explanation": "Sorting first puts equal IDs together so removing duplicates leaves one entry per ID."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "missing-positive",
+      "title": "First missing positive",
+      "topic": "Edge cases",
+      "difficulty": "Easy",
+      "version": 1,
+      "type": "BUILD",
+      "statement": "Return the smallest strictly positive integer absent from the list.",
+      "constraints": "The list can contain negatives, zero, and repeated values.",
+      "input": "[3, -1, 1]",
+      "output": "2",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "keepInputOrder",
+          "description": "Keep the order in which values arrive.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Keep the order in which values arrive.",
+          "code": "std::vector<int> keepInputOrder(std::vector<int> values) {\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "scanPositiveGap",
+          "description": "Scan ascending values for the next missing positive.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Scan ascending values for the next missing positive.",
+          "code": "long long scanPositiveGap(const std::vector<int>& values) {\n    long long candidate = 1;\n    for (int value : values) {\n        if (value == candidate) ++candidate;\n        if (value > candidate) break;\n    }\n    return candidate;\n}"
+        },
+        {
+          "id": "good",
+          "name": "sortAscending",
+          "description": "Order values from smallest to largest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from smallest to largest.",
+          "code": "std::vector<int> sortAscending(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "In input order the scan can stop at 3 before reaching the 1.",
+          "input": "[3, -1, 1]",
+          "actual": "1",
+          "expected": "2"
+        }
+      ],
+      "explanation": "After sorting, skipping repeats and nonpositive values lets the scan stop at the first gap."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "median",
+      "title": "Middle score",
+      "topic": "Arrays",
+      "difficulty": "Easy",
+      "version": 1,
+      "type": "BUILD",
+      "statement": "Return the middle score after ranking the values.",
+      "constraints": "The input has a positive odd length.",
+      "input": "[9, 2, 6]",
+      "output": "6",
+      "blocks": [
+        {
+          "id": "descending",
+          "name": "sortDescending",
+          "description": "Order values from largest to smallest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from largest to smallest.",
+          "code": "std::vector<int> sortDescending(std::vector<int> values) {\n    std::sort(values.begin(), values.end(), std::greater<int>{});\n    return values;\n}"
+        },
+        {
+          "id": "bad",
+          "name": "keepInputOrder",
+          "description": "Keep the order in which values arrive.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Keep the order in which values arrive.",
+          "code": "std::vector<int> keepInputOrder(std::vector<int> values) {\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "readMiddle",
+          "description": "Read the central index.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Read the central index.",
+          "code": "long long readMiddle(const std::vector<int>& values) {\n    return values[values.size() / 2];\n}"
+        },
+        {
+          "id": "good",
+          "name": "sortAscending",
+          "description": "Order values from smallest to largest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from smallest to largest.",
+          "code": "std::vector<int> sortAscending(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ],
+        [
+          "descending",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "The middle of the input order can be any rank.",
+          "input": "[9, 2, 6]",
+          "actual": "2",
+          "expected": "6"
+        }
+      ],
+      "explanation": "The middle index gives the median after the values are ordered."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "nonnegative-sum",
+      "title": "Eligible points",
+      "topic": "Edge cases",
+      "difficulty": "Easy",
+      "version": 1,
+      "type": "BUILD",
+      "statement": "Add every nonnegative score, keeping repeated scores.",
+      "constraints": "Scores can be negative, zero, or positive.",
+      "input": "[4, -3, 4, 1]",
+      "output": "9",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "collectDistinct",
+          "description": "Sort and keep exactly one copy of each distinct value.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Sort and keep exactly one copy of each distinct value.",
+          "code": "std::vector<int> collectDistinct(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    values.erase(std::unique(values.begin(), values.end()), values.end());\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "sumValues",
+          "description": "Add all remaining values.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Add all remaining values.",
+          "code": "long long sumValues(const std::vector<int>& values) {\n    return std::accumulate(values.begin(), values.end(), 0LL);\n}"
+        },
+        {
+          "id": "good",
+          "name": "keepNonnegative",
+          "description": "Discard scores below zero.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Discard scores below zero.",
+          "code": "std::vector<int> keepNonnegative(std::vector<int> values) {\n    std::erase_if(values, [](int x) { return x < 0; });\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "Removing repeats drops an eligible score and leaves the negative score.",
+          "input": "[4, -3, 4, 1]",
+          "actual": "2",
+          "expected": "9"
+        }
+      ],
+      "explanation": "Remove negative values and sum each remaining occurrence."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "minimum-gap",
+      "title": "Closest pair",
+      "topic": "Greedy",
+      "difficulty": "Easy",
+      "version": 1,
+      "type": "BUILD",
+      "statement": "Return the smallest absolute difference between two distinct positions.",
+      "constraints": "There are at least two integers. Equal values at different positions are allowed.",
+      "input": "[1, 10, 2]",
+      "output": "1",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "keepInputOrder",
+          "description": "Keep the order in which values arrive.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Keep the order in which values arrive.",
+          "code": "std::vector<int> keepInputOrder(std::vector<int> values) {\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "minNeighborGap",
+          "description": "Find the smallest absolute difference between neighbors.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Find the smallest absolute difference between neighbors.",
+          "code": "long long minNeighborGap(const std::vector<int>& values) {\n    long long best = std::numeric_limits<long long>::max();\n    for (std::size_t i = 1; i < values.size(); ++i) {\n        best = std::min(best, std::abs(1LL * values[i] - values[i - 1]));\n    }\n    return best;\n}"
+        },
+        {
+          "id": "good",
+          "name": "sortAscending",
+          "description": "Order values from smallest to largest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from smallest to largest.",
+          "code": "std::vector<int> sortAscending(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "In the original order, the values 1 and 2 are not neighbors.",
+          "input": "[1, 10, 2]",
+          "actual": "8",
+          "expected": "1"
+        }
+      ],
+      "explanation": "A closest pair can be found among adjacent values after sorting."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "lower-bound",
+      "title": "First eligible seat",
+      "topic": "Binary search",
+      "difficulty": "Easy",
+      "version": 1,
+      "type": "BUILD",
+      "statement": "Count the seat numbers that are strictly below 5.",
+      "constraints": "Seat numbers arrive in arbitrary order and can repeat.",
+      "input": "[8, 7, 5, 2, 1]",
+      "output": "2",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "sortDescending",
+          "description": "Order values from largest to smallest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from largest to smallest.",
+          "code": "std::vector<int> sortDescending(std::vector<int> values) {\n    std::sort(values.begin(), values.end(), std::greater<int>{});\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "lowerBoundFive",
+          "description": "Find the first value at least 5 in ascending order.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Find the first value at least 5 in ascending order.",
+          "code": "long long lowerBoundFive(const std::vector<int>& values) {\n    std::size_t low = 0, high = values.size();\n    while (low < high) {\n        std::size_t mid = low + (high - low) / 2;\n        if (values[mid] < 5) low = mid + 1;\n        else high = mid;\n    }\n    return static_cast<long long>(low);\n}"
+        },
+        {
+          "id": "good",
+          "name": "sortAscending",
+          "description": "Order values from smallest to largest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from smallest to largest.",
+          "code": "std::vector<int> sortAscending(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "Descending order reverses the predicate assumed by the search.",
+          "input": "[8, 7, 5, 2, 1]",
+          "actual": "0",
+          "expected": "2"
+        }
+      ],
+      "explanation": "The lower-bound index counts all values below 5 when the predicate changes from true to false."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "upper-bound",
+      "title": "Seats through five",
+      "topic": "Binary search",
+      "difficulty": "Easy",
+      "version": 1,
+      "type": "BUILD",
+      "statement": "Count the seat numbers at most 5, including every seat numbered 5.",
+      "constraints": "Input may be unsorted and seat numbers can repeat.",
+      "input": "[8, 2, 5, 5, 9]",
+      "output": "3",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "collectDistinct",
+          "description": "Sort and keep exactly one copy of each distinct value.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Sort and keep exactly one copy of each distinct value.",
+          "code": "std::vector<int> collectDistinct(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    values.erase(std::unique(values.begin(), values.end()), values.end());\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "upperBoundFive",
+          "description": "Find the first value above 5 in ascending order.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Find the first value above 5 in ascending order.",
+          "code": "long long upperBoundFive(const std::vector<int>& values) {\n    return std::upper_bound(values.begin(), values.end(), 5) - values.begin();\n}"
+        },
+        {
+          "id": "good",
+          "name": "sortAscending",
+          "description": "Order values from smallest to largest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from smallest to largest.",
+          "code": "std::vector<int> sortAscending(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "Deduplication counts a repeated seat only once.",
+          "input": "[8, 2, 5, 5, 9]",
+          "actual": "2",
+          "expected": "3"
+        }
+      ],
+      "explanation": "Sort while retaining repeated seats. The upper bound is the first index strictly above 5."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "negative-count",
+      "title": "Below zero",
+      "topic": "Edge cases",
+      "difficulty": "Easy",
+      "version": 1,
+      "type": "BUILD",
+      "statement": "Count the days whose reading is below zero.",
+      "constraints": "The list can contain repeated readings and zero.",
+      "input": "[0, -4, 3, -4]",
+      "output": "2",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "keepAtMostZero",
+          "description": "Keep values below or equal to zero.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Keep values below or equal to zero.",
+          "code": "std::vector<int> keepAtMostZero(std::vector<int> values) {\n    std::erase_if(values, [](int x) { return x > 0; });\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "countValues",
+          "description": "Return the number of values.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Return the number of values.",
+          "code": "long long countValues(const std::vector<int>& values) {\n    return static_cast<long long>(values.size());\n}"
+        },
+        {
+          "id": "good",
+          "name": "keepNegative",
+          "description": "Keep values strictly below zero.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Keep values strictly below zero.",
+          "code": "std::vector<int> keepNegative(std::vector<int> values) {\n    std::erase_if(values, [](int x) { return x >= 0; });\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "A zero reading is included by the nonpositive filter.",
+          "input": "[0, -4, 3, -4]",
+          "actual": "3",
+          "expected": "2"
+        }
+      ],
+      "explanation": "Keep negative readings only, counting repeated measurements separately."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "total-distance",
+      "title": "Total movement",
+      "topic": "Arrays",
+      "difficulty": "Easy",
+      "version": 1,
+      "type": "BUILD",
+      "statement": "Return the total distance traveled given signed displacements.",
+      "constraints": "Each displacement is between -10,000 and 10,000.",
+      "input": "[5, -3, -2]",
+      "output": "10",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "keepInputOrder",
+          "description": "Keep the order in which values arrive.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Keep the order in which values arrive.",
+          "code": "std::vector<int> keepInputOrder(std::vector<int> values) {\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "sumValues",
+          "description": "Add all remaining values.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Add all remaining values.",
+          "code": "long long sumValues(const std::vector<int>& values) {\n    return std::accumulate(values.begin(), values.end(), 0LL);\n}"
+        },
+        {
+          "id": "good",
+          "name": "toMagnitudes",
+          "description": "Replace each value by its absolute value.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Replace each value by its absolute value.",
+          "code": "std::vector<int> toMagnitudes(std::vector<int> values) {\n    for (int& value : values) value = std::abs(value);\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "Adding signed displacements computes net change. Opposite directions can cancel.",
+          "input": "[5, -3, -2]",
+          "actual": "0",
+          "expected": "10"
+        }
+      ],
+      "explanation": "Distance adds each movement magnitude, regardless of direction."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "largest-movement",
+      "title": "Largest movement",
+      "topic": "Arrays",
+      "difficulty": "Easy",
+      "version": 1,
+      "type": "BUILD",
+      "statement": "Return the magnitude of the largest single movement.",
+      "constraints": "There is at least one displacement. Values lie between -10,000 and 10,000.",
+      "input": "[-8, 3, -2]",
+      "output": "8",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "keepInputOrder",
+          "description": "Keep the order in which values arrive.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Keep the order in which values arrive.",
+          "code": "std::vector<int> keepInputOrder(std::vector<int> values) {\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "readMaximum",
+          "description": "Return the maximum value.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Return the maximum value.",
+          "code": "long long readMaximum(const std::vector<int>& values) {\n    return *std::max_element(values.begin(), values.end());\n}"
+        },
+        {
+          "id": "good",
+          "name": "toMagnitudes",
+          "description": "Replace each value by its absolute value.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Replace each value by its absolute value.",
+          "code": "std::vector<int> toMagnitudes(std::vector<int> values) {\n    for (int& value : values) value = std::abs(value);\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "The largest signed displacement can miss larger movements in the negative direction.",
+          "input": "[-8, 3, -2]",
+          "actual": "3",
+          "expected": "8"
+        }
+      ],
+      "explanation": "Take absolute values before finding the maximum."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "pair-min-sum",
+      "title": "Pair weakest scores",
+      "topic": "Greedy",
+      "difficulty": "Easy",
+      "version": 1,
+      "type": "BUILD",
+      "statement": "Pair all scores to maximize the sum of the smaller score in each pair.",
+      "constraints": "There is a positive even number of scores.",
+      "input": "[1, 8, 2, 9]",
+      "output": "9",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "keepInputOrder",
+          "description": "Keep the order in which values arrive.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Keep the order in which values arrive.",
+          "code": "std::vector<int> keepInputOrder(std::vector<int> values) {\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "sumPairMinima",
+          "description": "Pair consecutive entries and sum the smaller of each pair.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Pair consecutive entries and sum the smaller of each pair.",
+          "code": "long long sumPairMinima(const std::vector<int>& values) {\n    long long total = 0;\n    for (std::size_t i = 0; i < values.size(); i += 2) {\n        total += std::min(values[i], values[i + 1]);\n    }\n    return total;\n}"
+        },
+        {
+          "id": "good",
+          "name": "sortAscending",
+          "description": "Order values from smallest to largest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from smallest to largest.",
+          "code": "std::vector<int> sortAscending(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "Pairing consecutive inputs can waste strong scores by matching both with weak ones.",
+          "input": "[1, 8, 2, 9]",
+          "actual": "3",
+          "expected": "9"
+        }
+      ],
+      "explanation": "Pairing sorted neighbors limits how much of each strong score is lost to a weaker partner."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "first-drop",
+      "title": "First decreasing step",
+      "topic": "Arrays",
+      "difficulty": "Easy",
+      "version": 1,
+      "type": "BUILD",
+      "statement": "Return the index where a reading first falls below its predecessor, or -1.",
+      "constraints": "Indices are zero-based. Equal readings do not count as a drop.",
+      "input": "[1, 5, 2, 3]",
+      "output": "2",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "sortAscending",
+          "description": "Order values from smallest to largest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from smallest to largest.",
+          "code": "std::vector<int> sortAscending(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "findFirstDrop",
+          "description": "Scan adjacent readings in their current order.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Scan adjacent readings in their current order.",
+          "code": "long long findFirstDrop(const std::vector<int>& values) {\n    for (std::size_t i = 1; i < values.size(); ++i) {\n        if (values[i] < values[i - 1]) return static_cast<long long>(i);\n    }\n    return -1;\n}"
+        },
+        {
+          "id": "good",
+          "name": "keepInputOrder",
+          "description": "Keep the order in which values arrive.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Keep the order in which values arrive.",
+          "code": "std::vector<int> keepInputOrder(std::vector<int> values) {\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "Sorting erases every decreasing step in the original readings.",
+          "input": "[1, 5, 2, 3]",
+          "actual": "-1",
+          "expected": "2"
+        }
+      ],
+      "explanation": "Scan the original order because each index refers to when that reading occurred."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "repair-min",
+      "title": "Repair the minimum reader",
+      "topic": "Arrays",
+      "difficulty": "Medium",
+      "version": 1,
+      "type": "REPAIR",
+      "statement": "Repair the plan to return the smallest value in a nonempty list.",
+      "constraints": "The input can include duplicates and negative values.",
+      "input": "[5, -2, 8]",
+      "output": "-2",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "sortDescending",
+          "description": "Order values from largest to smallest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from largest to smallest.",
+          "code": "std::vector<int> sortDescending(std::vector<int> values) {\n    std::sort(values.begin(), values.end(), std::greater<int>{});\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "readFirst",
+          "description": "Return the first value.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Return the first value.",
+          "code": "long long readFirst(const std::vector<int>& values) {\n    return values.front();\n}"
+        },
+        {
+          "id": "good",
+          "name": "sortAscending",
+          "description": "Order values from smallest to largest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from smallest to largest.",
+          "code": "std::vector<int> sortAscending(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        }
+      ],
+      "initialPlan": [
+        "bad",
+        "finish"
+      ],
+      "startingFeedback": {
+        "verdict": "KNOWN_WRONG",
+        "message": "The first entry after a descending sort is the largest.",
+        "input": "[5, -2, 8]",
+        "actual": "8",
+        "expected": "-2"
+      }
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "The first entry after a descending sort is the largest.",
+          "input": "[5, -2, 8]",
+          "actual": "8",
+          "expected": "-2"
+        }
+      ],
+      "explanation": "Sort ascending before returning the first entry."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "repair-lowest-prize",
+      "title": "Repair the prize selection",
+      "topic": "Arrays",
+      "difficulty": "Medium",
+      "version": 1,
+      "type": "REPAIR",
+      "statement": "Return the highest eligible prize. Every listed amount is eligible.",
+      "constraints": "The prize list is nonempty.",
+      "input": "[5, 9, 7]",
+      "output": "9",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "reverseInput",
+          "description": "Reverse the order in which values arrive.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Reverse the order in which values arrive.",
+          "code": "std::vector<int> reverseInput(std::vector<int> values) {\n    std::reverse(values.begin(), values.end());\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "readLast",
+          "description": "Return the final value.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Return the final value.",
+          "code": "long long readLast(const std::vector<int>& values) {\n    return values.back();\n}"
+        },
+        {
+          "id": "good",
+          "name": "sortAscending",
+          "description": "Order values from smallest to largest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from smallest to largest.",
+          "code": "std::vector<int> sortAscending(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        }
+      ],
+      "initialPlan": [
+        "bad",
+        "finish"
+      ],
+      "startingFeedback": {
+        "verdict": "KNOWN_WRONG",
+        "message": "Reversing makes the original first prize the final entry regardless of its value.",
+        "input": "[5, 9, 7]",
+        "actual": "5",
+        "expected": "9"
+      }
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "Reversing makes the original first prize the final entry regardless of its value.",
+          "input": "[5, 9, 7]",
+          "actual": "5",
+          "expected": "9"
+        }
+      ],
+      "explanation": "Sorting ascending puts a maximum at the final index."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "repair-missing-nonnegative",
+      "title": "Repair the missing label",
+      "topic": "Edge cases",
+      "difficulty": "Medium",
+      "version": 1,
+      "type": "REPAIR",
+      "statement": "Return the smallest nonnegative label absent from the input.",
+      "constraints": "Labels are integers. Repeats and negative placeholders are allowed.",
+      "input": "[2, 0, 1]",
+      "output": "3",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "sortDescending",
+          "description": "Order values from largest to smallest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from largest to smallest.",
+          "code": "std::vector<int> sortDescending(std::vector<int> values) {\n    std::sort(values.begin(), values.end(), std::greater<int>{});\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "scanNonnegativeGap",
+          "description": "Find the first skipped label in an ascending list.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Find the first skipped label in an ascending list.",
+          "code": "long long scanNonnegativeGap(const std::vector<int>& values) {\n    long long candidate = 0;\n    for (int value : values) {\n        if (value == candidate) ++candidate;\n        if (value > candidate) break;\n    }\n    return candidate;\n}"
+        },
+        {
+          "id": "good",
+          "name": "sortAscending",
+          "description": "Order values from smallest to largest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from smallest to largest.",
+          "code": "std::vector<int> sortAscending(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        }
+      ],
+      "initialPlan": [
+        "bad",
+        "finish"
+      ],
+      "startingFeedback": {
+        "verdict": "KNOWN_WRONG",
+        "message": "The descending order makes the scan stop at 2 before seeing 0 or 1.",
+        "input": "[2, 0, 1]",
+        "actual": "0",
+        "expected": "3"
+      }
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "The descending order makes the scan stop at 2 before seeing 0 or 1.",
+          "input": "[2, 0, 1]",
+          "actual": "0",
+          "expected": "3"
+        }
+      ],
+      "explanation": "Ascending order lets the scan detect a gap only after examining lower labels."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "repair-duplicate-limit",
+      "title": "Repair the repeat detector",
+      "topic": "Binary search",
+      "difficulty": "Medium",
+      "version": 1,
+      "type": "REPAIR",
+      "statement": "Return how many sorted positions are occupied by values equal to 5.",
+      "constraints": "Inputs arrive unsorted. Several positions can hold the same value.",
+      "input": "[5, 9, 5, 2]",
+      "output": "2",
+      "blocks": [
+        {
+          "id": "bad",
+          "name": "collectDistinct",
+          "description": "Sort and keep exactly one copy of each distinct value.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Sort and keep exactly one copy of each distinct value.",
+          "code": "std::vector<int> collectDistinct(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    values.erase(std::unique(values.begin(), values.end()), values.end());\n    return values;\n}"
+        },
+        {
+          "id": "finish",
+          "name": "countFives",
+          "description": "Use the equal range of 5 in a sorted list.",
+          "input": "A vector of integers.",
+          "output": "One integer.",
+          "note": "Use the equal range of 5 in a sorted list.",
+          "code": "long long countFives(const std::vector<int>& values) {\n    auto [first, last] = std::equal_range(values.begin(), values.end(), 5);\n    return last - first;\n}"
+        },
+        {
+          "id": "good",
+          "name": "sortAscending",
+          "description": "Order values from smallest to largest.",
+          "input": "A vector of integers.",
+          "output": "A vector of integers.",
+          "note": "Order values from smallest to largest.",
+          "code": "std::vector<int> sortAscending(std::vector<int> values) {\n    std::sort(values.begin(), values.end());\n    return values;\n}"
+        }
+      ],
+      "initialPlan": [
+        "bad",
+        "finish"
+      ],
+      "startingFeedback": {
+        "verdict": "KNOWN_WRONG",
+        "message": "Deduplicating leaves only one 5 for the equal range to count.",
+        "input": "[5, 9, 5, 2]",
+        "actual": "1",
+        "expected": "2"
+      }
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "good",
+          "finish"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "bad",
+            "finish"
+          ],
+          "message": "Deduplicating leaves only one 5 for the equal range to count.",
+          "input": "[5, 9, 5, 2]",
+          "actual": "1",
+          "expected": "2"
+        }
+      ],
+      "explanation": "Sort while retaining occurrences. The equal range covers every 5."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "prove-prefix",
+      "title": "Prefix difference",
+      "topic": "Prefix sums",
+      "version": 1,
+      "difficulty": "Medium",
+      "type": "PROVE_OR_BREAK",
+      "statement": "Decide whether this claim holds for every valid input. Pick evidence for your verdict.",
+      "claim": "If P[k] is the sum of the first k values with P[0] = 0, then P[R+1] − P[L] equals the inclusive sum from L through R.",
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "Prove"
+        },
+        {
+          "id": "break",
+          "text": "Break"
+        }
+      ],
+      "evidence": [
+        {
+          "id": "a",
+          "text": "P[L] is always zero."
+        },
+        {
+          "id": "b",
+          "text": "Both prefixes contain every value before index L. Subtracting cancels exactly those shared terms."
+        },
+        {
+          "id": "c",
+          "text": "The formula relies on the array being sorted."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "prove",
+          "evidenceId": "b"
+        }
+      ],
+      "wrong": [],
+      "explanation": "P[R+1] contains indices 0 through R. P[L] contains indices 0 through L−1, leaving the desired range."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "break-bfs",
+      "title": "Weighted shortcut",
+      "topic": "Graphs",
+      "version": 1,
+      "difficulty": "Medium",
+      "type": "PROVE_OR_BREAK",
+      "statement": "Decide whether this claim holds for every valid input. Pick evidence for your verdict.",
+      "claim": "In a directed graph with positive weights, any route with the fewest edges also has minimum total cost.",
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "Prove"
+        },
+        {
+          "id": "break",
+          "text": "Break"
+        }
+      ],
+      "evidence": [
+        {
+          "id": "a",
+          "text": "A graph with one edge has a unique route."
+        },
+        {
+          "id": "b",
+          "text": "S→T costs 8. S→A and A→T cost 2 and 3, so the two-edge path costs 5."
+        },
+        {
+          "id": "c",
+          "text": "Two routes with the same total cost always have the same number of edges."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "break",
+          "evidenceId": "b"
+        }
+      ],
+      "wrong": [],
+      "explanation": "A one-edge path can be more expensive than a longer path. BFS uses edge count."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "prove-lower-bound",
+      "title": "Monotone predicate",
+      "topic": "Binary search",
+      "version": 1,
+      "difficulty": "Medium",
+      "type": "PROVE_OR_BREAK",
+      "statement": "Decide whether this claim holds for every valid input. Pick evidence for your verdict.",
+      "claim": "In a nondecreasing array, once a value is at least x, every later value is also at least x.",
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "Prove"
+        },
+        {
+          "id": "break",
+          "text": "Break"
+        }
+      ],
+      "evidence": [
+        {
+          "id": "a",
+          "text": "Every value must be strictly larger than the previous one."
+        },
+        {
+          "id": "b",
+          "text": "Any later value is at least the current value by nondecreasing order."
+        },
+        {
+          "id": "c",
+          "text": "The assertion requires x to be present."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "prove",
+          "evidenceId": "b"
+        }
+      ],
+      "wrong": [],
+      "explanation": "Transitivity of ≥ makes the suffix all true, even when values repeat or x is absent."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "break-local-min",
+      "title": "The smallest coin",
+      "topic": "Greedy",
+      "version": 1,
+      "difficulty": "Medium",
+      "type": "PROVE_OR_BREAK",
+      "statement": "Decide whether this claim holds for every valid input. Pick evidence for your verdict.",
+      "claim": "With unbounded coins of values 1, 3, and 4, repeatedly choosing the largest coin that fits always uses the fewest coins.",
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "Prove"
+        },
+        {
+          "id": "break",
+          "text": "Break"
+        }
+      ],
+      "evidence": [
+        {
+          "id": "a",
+          "text": "For amount 4, the greedy method uses one coin."
+        },
+        {
+          "id": "b",
+          "text": "For amount 6, choosing 4 yields 4+1+1. Two coins of 3 yield the same amount."
+        },
+        {
+          "id": "c",
+          "text": "Choosing the smallest coin always uses the most coins."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "break",
+          "evidenceId": "b"
+        }
+      ],
+      "wrong": [],
+      "explanation": "Amount 6 is a counterexample. A locally largest coin can leave an inefficient remainder."
+    }
+  }
+]

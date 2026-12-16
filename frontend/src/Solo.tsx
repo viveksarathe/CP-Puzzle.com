@@ -64,6 +64,9 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
 
   function go(next: View) {
     if (operation.current) return;
+    if (view === 'play' && puzzle && next !== 'play') {
+      window.history.replaceState(null, '', '/?view=home');
+    }
     setError('');
     setView(next);
   }
@@ -165,7 +168,7 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
       round: { pack: round.pack, index, outcomes: [...round.outcomes, round.outcome], missed: false,
         plan: next ? emptyPlan(next) : { blockIds: [] } },
     });
-    if (finished) go('results');
+    if (finished) setView('results');
   }
 
   const lastMatch = read('last-match', '');
@@ -173,7 +176,8 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
     ? <button className="primary" onClick={advance}>{round.index === round.pack.length - 1 ? 'View results' : 'Next puzzle'}</button>
     : <SubmitBar plan={round.plan} busy={busy} clear={() => edit({ blockIds: [] })} submit={submit}/>);
 
-  return <Shell view={view} go={go} bar={actions}>
+  return <Shell view={view} go={go} bar={actions} exitLabel={view === 'play' && puzzle ? 'Exit puzzle' : undefined}
+    exitMessage="Your progress is saved. Choose Resume puzzle on Home to continue.">
     {busy && view !== 'play' && <p className="notice" role="status">Contacting the server…</p>}
     {error && view !== 'play' && <p className="notice" role="alert">{error}</p>}
     {error && initialPuzzle && location.search && view === 'home' &&
@@ -187,14 +191,14 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
           <span className="hero-chip">pick()</span><span className="link-glyph">›</span><span className="hero-chip">count()</span>
         </div>
       </section>
+      {puzzle && <button className="primary wide section-gap" disabled={busy} onClick={() => go('play')}>Resume puzzle</button>}
+      {lastMatch && <a className="secondary wide section-gap" href={`/challenge/${lastMatch}`}>Resume friend match</a>}
       <div className="menu section-gap">
         <Tile title="Quick Play" subtitle="Three puzzles · No timer" symbol="{ }" action={() => begin()} disabled={busy}/>
         <Tile title="Play a Friend" subtitle="Choose a difficulty and time limit" symbol="⇄" action={() => go('friend')} disabled={busy}/>
         <Tile title="Browse puzzles" subtitle="Pick an Easy, Medium, or Hard puzzle" symbol="▦" action={() => loadCatalog('library')} disabled={busy}/>
         <Tile title="Practice by topic" subtitle="Pick one puzzle to work through" symbol="▤" action={() => loadCatalog('topics')} disabled={busy}/>
       </div>
-      {puzzle && <button className="primary wide section-gap" disabled={busy} onClick={() => go('play')}>Resume puzzle</button>}
-      {lastMatch && <a className="secondary wide section-gap" href={`/challenge/${lastMatch}`}>Resume friend match</a>}
     </>}
     {view === 'friend' && <>
       <h1 tabIndex={-1}>Play a Friend</h1>

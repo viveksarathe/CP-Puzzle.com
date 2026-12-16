@@ -91,6 +91,25 @@ button:disabled:not(.icon) { opacity: .72; }
 
 .vote-icon { min-width: 48px; min-height: 44px; font-size: 1.25rem; }
 
+.exit-play { min-height: 44px; flex-shrink: 0; }
+
+.match-status {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: var(--match-status-height);
+  padding: 0 20px;
+  color: var(--muted);
+  background: var(--surface);
+  border-bottom: 1px solid var(--edge);
+}
+.has-match-status { --match-status-height: 44px; }
+.match-status .match-clock { margin: 0; font-size: 1.25rem; }
+
 .puzzle-tabs {
   position: sticky;
   top: var(--match-status-height, 0px);
@@ -110,3 +129,17 @@ button:disabled:not(.icon) { opacity: .72; }
   scroll-margin-top: calc(var(--match-status-height, 0px) + 62px);
   scroll-margin-bottom: 10px;
 }
+
+.exit-dialog {
+  width: min(calc(100% - 32px), 360px);
+  padding: 20px;
+  color: var(--text);
+  background: var(--shell);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  box-shadow: 0 14px 42px #0008;
+}
+.exit-dialog::backdrop { background: #0009; }
+.exit-dialog p { margin: 10px 0 16px; color: var(--muted); }
+.exit-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.exit-dialog-actions button { min-height: 44px; }

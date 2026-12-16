@@ -24,8 +24,8 @@ function ClockDisplay({ seconds }: {seconds: number}) {
   return <p role="timer" className="match-clock">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</p>;
 }
 
-function MatchPuzzle({ match, token, seconds, current, refresh }: {
-  match: Match; token: string; seconds: number; current: Puzzle; refresh: () => Promise<void>;
+function MatchPuzzle({ match, token, seconds, current, refresh, exit }: {
+  match: Match; token: string; seconds: number; current: Puzzle; refresh: () => Promise<void>; exit: (view: View) => void;
 }) {
   const key = `match-draft:${match.code}:${match.position}`;
   const [draft, setDraft] = useState(() => read<{plan: Plan; pending?: Attempt; feedback?: Feedback}>(key, { plan: emptyPlan(current) }));
@@ -68,8 +68,9 @@ function MatchPuzzle({ match, token, seconds, current, refresh }: {
 
   const bar = <SubmitBar plan={plan} busy={busy} locked={locked && !pending} retry={Boolean(pending)}
     clear={() => edit({ blockIds: [] })} submit={() => void submit()}/>;
-  return <Shell view="challenge" go={leave} bar={bar}>
-    <ClockDisplay seconds={seconds}/>
+  return <Shell view="challenge" go={view => { if (!operation.current) exit(view); }} bar={bar} exitLabel="Exit match"
+    exitMessage="The timer keeps running. Choose Resume friend match on Home to return."
+    matchStatus={<><span>Puzzle {match.position} of {match.packSize}</span><ClockDisplay seconds={seconds}/></>}>
     <PuzzleView puzzle={current} position={match.position!} total={match.packSize!} friend plan={plan}
       setPlan={edit} feedback={feedback} error={error} busy={busy} locked={locked || Boolean(pending)}
       onRetry={() => edit(plan)}/>
@@ -166,15 +167,28 @@ export function Challenge({ code }: {code: string}) {
   }
 
   const seconds = snapshot ? remaining(snapshot, localTime) : 0;
+  const canResume = Boolean(token) && state?.phase !== 'FINISHED';
+
+  function exit(view: View) {
+    if (operation.current) return;
+    if (canResume) save('last-match', code);
+    leave(view);
+  }
+
   if (state?.phase === 'PLAYING' && state.puzzle) {
     return <>
       {pollError && <p className="connection-notice" role="status">{pollError} Reconnecting…</p>}
       <MatchPuzzle key={`${code}:${state.position}:${state.puzzle.version}`} match={state} token={token}
-        seconds={seconds} current={state.puzzle} refresh={refresh}/>
+        seconds={seconds} current={state.puzzle} refresh={refresh} exit={exit}/>
     </>;
   }
 
-  return <Shell view="challenge" go={leave}>
+  return <Shell view="challenge" go={exit} exitLabel={canResume ? 'Exit match' : undefined}
+    exitMessage={state?.phase === 'LOBBY' ? 'Choose Resume friend match on Home to return.'
+      : 'The timer keeps running once the match starts. Choose Resume friend match on Home to return.'}
+    matchStatus={state?.phase === 'COUNTDOWN' || state?.phase === 'PLAYING'
+      ? <><span>{state.phase === 'COUNTDOWN' ? 'Match starts in' : 'Pack complete'}</span>
+        <ClockDisplay seconds={seconds}/></> : undefined}>
     {error && <p className="notice" role="alert">{error}</p>}
     {pollError && <p className="notice" role="status">{pollError}</p>}
     {!state && <>
@@ -205,8 +219,8 @@ export function Challenge({ code }: {code: string}) {
         {busy ? 'Saving…' : state.ready ? 'Waiting for friend' : 'Ready'}
       </button>
     </>}
-    {state?.phase === 'COUNTDOWN' && <><h1>Get ready</h1><ClockDisplay seconds={seconds}/></>}
-    {state?.phase === 'PLAYING' && <><h1>Pack complete</h1><ClockDisplay seconds={seconds}/>
+    {state?.phase === 'COUNTDOWN' && <h1>Get ready</h1>}
+    {state?.phase === 'PLAYING' && <><h1>Waiting for results</h1>
       <p className="lede">Both scores appear when time is up.</p></>}
     {state?.phase === 'FINISHED' && state.results && <>
       <h1>{({ WIN: 'You win', LOSS: 'Your friend wins', DRAW: 'Draw' })[state.results.outcome]}</h1>

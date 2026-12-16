@@ -143,3 +143,25 @@ button:disabled:not(.icon) { opacity: .72; }
 .exit-dialog p { margin: 10px 0 16px; color: var(--muted); }
 .exit-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .exit-dialog-actions button { min-height: 44px; }
+
+@media (max-width: 599px) {
+  .shell { font-size: .9375rem; line-height: 1.45; }
+  header { min-height: 58px; padding-inline: clamp(12px, 4vw, 18px); }
+  .brand { font-size: 1.25rem; }
+  .brand-mark { width: 32px; height: 32px; }
+  main { padding: 14px clamp(12px, 4vw, 18px) 18px; }
+  h1 { font-size: clamp(1.5rem, 6vw, 1.8rem); }
+  .hero { padding: 14px; }
+  .section-gap { margin-top: 16px; }
+  .puzzle-tabs { margin-block: 8px; }
+  .code-language { margin-block: 8px; }
+  .block-disclosure { min-height: 52px; }
+  .actionbar { padding: 6px 12px; }
+  .nav button { min-height: 44px; }
+}
+
+@media (min-width: 600px) {
+  .shell { width: min(calc(100% - 40px), 680px); }
+  header, main, .match-status { padding-inline: clamp(20px, 4vw, 32px); }
+  .statement { max-width: 68ch; }
+}

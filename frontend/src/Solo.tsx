@@ -57,6 +57,8 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
   const [error, setError] = useState('');
   const round = progress.round;
   const puzzle = round?.pack[round.index];
+  const canResumePuzzle = Boolean(puzzle && puzzleResumeUntil > now);
+  const canResumeMatch = matchResume && matchResume.until > now;
 
   useEffect(() => {
     const deadlines = [puzzleResumeUntil, matchResume?.until ?? 0].filter(deadline => deadline > now);
@@ -213,29 +215,50 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
     {error && initialPuzzle && location.search && view === 'home' &&
       <button className="secondary" disabled={busy} onClick={() => openPuzzle(initialPuzzle)}>Retry loading puzzle</button>}
     {view === 'home' && <>
-      <section className="hero">
-        <h1 tabIndex={-1}>Build the solution</h1>
-        <p className="lede">Pick the functions. Put them in order. Solve a contest puzzle in a few taps.</p>
-        <div className="hero-grid" aria-hidden="true">
-          <span className="hero-chip">sort()</span><span className="link-glyph">›</span>
-          <span className="hero-chip">pick()</span><span className="link-glyph">›</span><span className="hero-chip">count()</span>
+      {(canResumeMatch || canResumePuzzle) && <section className="home-resume" aria-labelledby="home-resume-title">
+        <h2 id="home-resume-title">Pick up where you left off</h2>
+        {canResumeMatch &&
+          <a className="home-resume-action" href={`/${matchResume.accountMatch ? 'friend-match' : 'challenge'}/${matchResume.code}?resume=1`} onClick={event => {
+            if (Date.now() < matchResume.until) return;
+            event.preventDefault();
+            setNow(Date.now());
+          }}><span><strong>Resume friend match</strong><small>The match timer keeps running</small></span><span aria-hidden="true">→</span></a>}
+        {canResumePuzzle && <button className="home-resume-action" type="button" disabled={busy} onClick={() => go('play')}>
+          <span><strong>Resume puzzle</strong><small>{puzzle?.title}</small></span><span aria-hidden="true">→</span>
+        </button>}
+      </section>}
+      <section className="home-hero">
+        <div className="home-intro">
+          <h1 tabIndex={-1}>Build the<br/> solution.</h1>
+          <p>Pick the right functions and put them in order to solve a programming puzzle.</p>
+        </div>
+        <div className="home-pipeline" aria-hidden="true">
+          <code>sort()</code><span>→</span><code>pick()</code><span>→</span><code>count()</code>
+        </div>
+        <div className="home-quick">
+          <button className="primary" type="button" onClick={() => begin()} disabled={busy}>
+            Quick Play <span aria-hidden="true">→</span>
+          </button>
+          <small>3 puzzles · No timer</small>
         </div>
       </section>
-      {puzzle && puzzleResumeUntil > now &&
-        <button className="primary wide section-gap" disabled={busy} onClick={() => go('play')}>Resume puzzle</button>}
-      {matchResume && matchResume.until > now &&
-        <a className="secondary wide section-gap" href={`/${matchResume.accountMatch ? 'friend-match' : 'challenge'}/${matchResume.code}?resume=1`} onClick={event => {
-          if (Date.now() < matchResume.until) return;
-          event.preventDefault();
-          setNow(Date.now());
-        }}>Resume friend match</a>}
+      <button className="home-friend" type="button" onClick={() => go('friend')} disabled={busy}>
+        <span className="home-friend-icon" aria-hidden="true">⇄</span>
+        <span><strong>Play a Friend</strong><small>Race through 5 puzzles in a timed 1v1</small></span>
+        <span aria-hidden="true">→</span>
+      </button>
       <FriendInvites key="home"/>
-      <div className="menu section-gap">
-        <Tile title="Quick Play" subtitle="Three puzzles · No timer" symbol="{ }" action={() => begin()} disabled={busy}/>
-        <Tile title="Play a Friend" subtitle="Choose a difficulty and time limit" symbol="⇄" action={() => go('friend')} disabled={busy}/>
-        <Tile title="Browse puzzles" subtitle="Pick an Easy, Medium, or Hard puzzle" symbol="▦" action={() => loadCatalog('library')} disabled={busy}/>
-        <Tile title="Practice by topic" subtitle="Pick one puzzle to work through" symbol="▤" action={() => loadCatalog('topics')} disabled={busy}/>
-      </div>
+      <section className="home-practice" aria-labelledby="home-practice-title">
+        <h2 id="home-practice-title">Practice</h2>
+        <div className="home-practice-grid">
+          <button type="button" disabled={busy} onClick={() => loadCatalog('library')}>
+            <strong>Browse puzzles</strong><small>Pick a difficulty</small>
+          </button>
+          <button type="button" disabled={busy} onClick={() => loadCatalog('topics')}>
+            <strong>Practice by topic</strong><small>Pick a technique</small>
+          </button>
+        </div>
+      </section>
       <FeedbackLink/>
     </>}
     {view === 'friend' && <>

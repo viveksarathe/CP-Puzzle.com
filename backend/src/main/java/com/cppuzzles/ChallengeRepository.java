@@ -16,10 +16,11 @@ import tools.jackson.databind.ObjectMapper;
 @Repository
 class ChallengeRepository {
     record Match(UUID id, String code, Instant expiry, Instant start, Instant end,
-                 Difficulty difficulty, int durationMinutes) {}
+                 Difficulty difficulty, int durationMinutes, boolean pointsScoring) {}
     record Player(int slot, String hash, boolean ready, String subject, String username) {}
     record Pinned(int position, String puzzleId, int version) {}
     record SavedAttempt(int position, Answer answer, Verdict verdict) {}
+    record ScoringCounts(int slot, String difficulty, int solved, int firstSolves, int missed) {}
 
     private final JdbcClient jdbc;
     private final ObjectMapper json;
@@ -31,10 +32,10 @@ class ChallengeRepository {
 
     void create(Match match, Instant now, List<Summary> pack) {
         jdbc.sql("""
-            INSERT INTO challenges (challenge_id, code, created_at, invite_expires_at, difficulty, duration_minutes)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO challenges (challenge_id, code, created_at, invite_expires_at, difficulty, duration_minutes, points_scoring)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """).params(match.id(), match.code(), timestamp(now), timestamp(match.expiry()),
-                match.difficulty().name(), match.durationMinutes()).update();
+                match.difficulty().name(), match.durationMinutes(), match.pointsScoring()).update();
         for (int i = 0; i < pack.size(); i++) {
             Summary puzzle = pack.get(i);
             jdbc.sql("INSERT INTO challenge_puzzles VALUES (?, ?, ?, ?)")
@@ -50,7 +51,8 @@ class ChallengeRepository {
                     instant(rs.getObject("invite_expires_at", OffsetDateTime.class)),
                     instant(rs.getObject("starts_at", OffsetDateTime.class)),
                     instant(rs.getObject("ends_at", OffsetDateTime.class)),
-                    difficulty == null ? null : Difficulty.valueOf(difficulty), rs.getInt("duration_minutes"));
+                    difficulty == null ? null : Difficulty.valueOf(difficulty), rs.getInt("duration_minutes"),
+                    rs.getBoolean("points_scoring"));
             }).optional();
     }
 
@@ -104,16 +106,39 @@ class ChallengeRepository {
             .params(timestamp(start), timestamp(end), id).update();
     }
 
+    void finish(UUID id, Instant now) {
+        jdbc.sql("UPDATE challenges SET ends_at = ? WHERE challenge_id = ?")
+            .params(timestamp(now), id).update();
+    }
+
     List<Pinned> pack(UUID id) {
         return jdbc.sql("""
             SELECT position, puzzle_id AS "puzzleId", version FROM challenge_puzzles WHERE challenge_id = ? ORDER BY position
             """).param(id).query(Pinned.class).list();
     }
 
-    int score(UUID id, int slot) {
+    int solved(UUID id, int slot) {
         return jdbc.sql("""
             SELECT count(*) FROM challenge_attempts WHERE challenge_id = ? AND slot = ? AND verdict = 'CORRECT'
             """).params(id, slot).query(Integer.class).single();
+    }
+
+    List<ScoringCounts> scoringCounts(UUID id) {
+        return jdbc.sql("""
+            SELECT a.slot, v.public_content->>'difficulty' AS difficulty,
+                   count(*) FILTER (WHERE a.verdict = 'CORRECT') AS solved,
+                   count(*) FILTER (WHERE a.verdict = 'CORRECT' AND NOT EXISTS (
+                       SELECT 1 FROM challenge_attempts b
+                       WHERE b.challenge_id = a.challenge_id AND b.position = a.position
+                         AND b.slot <> a.slot AND b.verdict = 'CORRECT' AND b.submitted_at <= a.submitted_at
+                   )) AS "firstSolves",
+                   count(*) FILTER (WHERE a.verdict <> 'CORRECT') AS missed
+            FROM challenge_attempts a
+            JOIN challenge_puzzles p ON p.challenge_id = a.challenge_id AND p.position = a.position
+            JOIN puzzle_versions v ON v.puzzle_id = p.puzzle_id AND v.version = p.version
+            WHERE a.challenge_id = ?
+            GROUP BY a.slot, v.public_content->>'difficulty'
+            """).param(id).query(ScoringCounts.class).list();
     }
 
     Optional<SavedAttempt> attempt(UUID id, int slot, UUID attempt) {

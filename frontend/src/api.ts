@@ -53,6 +53,11 @@ export interface Solution {
 }
 export type Plan = { blockIds: string[] } | Pair;
 export type Attempt = Plan & { version: number; attemptId: string };
+export interface Scorecard { solved: number; solvePoints: number; firstSolves: number; missed: number; points: number }
+export interface ScoringRules {
+  easyPoints: number; mediumPoints: number; hardPoints: number; firstSolveBonus: number; missPenalty: number;
+}
+export interface Standing { score: number; solved: number }
 export interface Match {
   code: string;
   phase: 'LOBBY' | 'COUNTDOWN' | 'PLAYING' | 'FINISHED' | 'CANCELLED';
@@ -68,7 +73,10 @@ export interface Match {
   position?: number;
   packSize?: number;
   puzzle?: Puzzle;
-  results?: { yourScore: number; friendScore: number; outcome: 'WIN' | 'LOSS' | 'DRAW'; reviews: Review[] };
+  scoringRules?: ScoringRules | null;
+  liveScore?: { you: Standing; opponent: Standing } | null;
+  results?: { yourScore: number; friendScore: number; outcome: 'WIN' | 'LOSS' | 'DRAW'; reviews: Review[];
+    yourBreakdown?: Scorecard | null; friendBreakdown?: Scorecard | null };
 }
 export interface Review { id: string; version: number; title: string; solution: Solution }
 export interface Entry { inviteUrl: string; participantToken: string; state: Match }
@@ -85,7 +93,9 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, token
   if (token) headers.set('Authorization', `Bearer ${token}`);
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}/api${path}`, {
+    // Account cookies belong to the website origin (Vite locally, Vercel in production).
+    const origin = path === '/me' || path.startsWith('/me/') ? '' : baseUrl;
+    response = await fetch(`${origin}/api${path}`, {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body),
       cache: 'no-store', signal: AbortSignal.timeout(15000),
     });
@@ -116,24 +126,10 @@ export interface PlayerProfile {
   displayName: string;
 }
 
-const googleSessionKey = 'cp-puzzles:google-credential';
-
-export function readGoogleCredential() {
-  try { return sessionStorage.getItem(googleSessionKey) ?? ''; }
-  catch { return ''; }
-}
-
-export function storeGoogleCredential(token: string) {
-  try {
-    if (token) sessionStorage.setItem(googleSessionKey, token);
-    else sessionStorage.removeItem(googleSessionKey);
-  } catch { /* Sign-in still works in memory when browser storage is unavailable. */ }
-}
-
 export function emptyPlan(puzzle: Puzzle): Plan {
   return puzzle.type === 'PROVE_OR_BREAK'
     ? { verdict: '', evidenceId: '' }
-    : { blockIds: puzzle.initialPlan ?? [] };
+    : { blockIds: [] };
 }
 
 export function completePlan(plan: Plan): boolean {

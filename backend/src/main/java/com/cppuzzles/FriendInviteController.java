@@ -8,8 +8,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
+import java.security.Principal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -56,7 +55,7 @@ class FriendInviteController {
     }
 
     @GetMapping
-    Inbox list(@AuthenticationPrincipal Jwt user) {
+    Inbox list(Principal user) {
         UUID player = playerId(user);
         var now = now();
         var invites = jdbc.sql(INVITES + """
@@ -81,7 +80,7 @@ class FriendInviteController {
 
     @PostMapping
     @Transactional
-    Invite send(@AuthenticationPrincipal Jwt user, @RequestBody Request request) {
+    Invite send(Principal user, @RequestBody Request request) {
         UUID sender = playerId(user);
         var username = request.username();
         int minutes = request.durationMinutes();
@@ -109,7 +108,7 @@ class FriendInviteController {
 
     @PostMapping("/{id}/{action}")
     @Transactional
-    Invite respond(@PathVariable UUID id, @PathVariable String action, @AuthenticationPrincipal Jwt user) {
+    Invite respond(@PathVariable UUID id, @PathVariable String action, Principal user) {
         UUID player = playerId(user);
         var invite = jdbc.sql("""
             SELECT sender_id, recipient_id, status, difficulty, duration_minutes, expires_at
@@ -146,9 +145,9 @@ class FriendInviteController {
             .param("now", now).query(Invite.class).single();
     }
 
-    private UUID playerId(Jwt user) {
+    private UUID playerId(Principal user) {
         return jdbc.sql("SELECT player_id FROM players WHERE google_subject = ?")
-            .param(user.getSubject()).query(UUID.class).optional()
+            .param(user.getName()).query(UUID.class).optional()
             .orElseThrow(() -> new ResponseStatusException(FORBIDDEN, "Create your profile to invite friends."));
     }
 

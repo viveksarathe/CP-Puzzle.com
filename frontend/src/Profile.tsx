@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { api, ApiError, errorText, readGoogleCredential, storeGoogleCredential } from './api';
+import { api, ApiError, errorText } from './api';
 import type { PlayerProfile } from './api';
 import { Shell } from './layout';
 
@@ -65,49 +65,75 @@ function ProfileCard({ player, showPublicLink }: { player: PlayerProfile; showPu
 }
 
 export function Profile({ username }: { username?: string }) {
-  const [token, setToken] = useState(readGoogleCredential);
+  const [session, setSession] = useState<'loading' | 'signed-in' | 'signed-out' | 'error'>('loading');
   const [player, setPlayer] = useState<PlayerProfile | null>(null);
   const [value, setValue] = useState('');
-  const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
-  const setTokenWithSession = useCallback((next: string) => {
-    storeGoogleCredential(next);
-    setError('');
-    setToken(next);
-  }, []);
+  const [reload, setReload] = useState(0);
+  const sessionChange = useRef(false);
 
   useEffect(() => {
-    if (!username && !token) return;
     let active = true;
     const load = username
       ? api<PlayerProfile>('/profiles/' + encodeURIComponent(username))
-      : api<{ profile: PlayerProfile | null }>('/me', 'GET', undefined, token).then(account => account.profile);
+      : api<{ profile: PlayerProfile | null }>('/me').then(account => account.profile);
     load.then(profile => {
       if (!active) return;
       setPlayer(profile);
       setValue(profile?.displayName ?? '');
-      setLoaded(true);
+      setSession('signed-in');
     }).catch(error => {
       if (!active) return;
-      if (!username && error instanceof ApiError && error.status === 401) {
-        storeGoogleCredential('');
-        setToken('');
-        setError('Sign in with Google to continue.');
-      } else setError(errorText(error));
+      if (!username && error instanceof ApiError && error.status === 401) setSession('signed-out');
+      else {
+        setError(errorText(error));
+        setSession('error');
+      }
     });
     return () => { active = false; };
-  }, [token, username]);
+  }, [username, reload]);
 
-  function signOut() {
-    storeGoogleCredential('');
-    setToken('');
-    setPlayer(null);
-    setValue('');
-    setLoaded(false);
-    setSaved(false);
+  function checkSession() {
     setError('');
+    setSession('loading');
+    setReload(current => current + 1);
+  }
+
+  const signIn = useCallback(async (credential: string) => {
+    if (sessionChange.current) return;
+    sessionChange.current = true;
+    setError('');
+    setSession('loading');
+    try {
+      await api('/me/session', 'POST', undefined, credential);
+      setReload(current => current + 1);
+    } catch (error) {
+      setSession('signed-out');
+      setError(errorText(error));
+    } finally {
+      sessionChange.current = false;
+    }
+  }, []);
+
+  async function signOut() {
+    if (busy || sessionChange.current) return;
+    sessionChange.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      await api('/me/session', 'DELETE');
+      setSession('signed-out');
+      setPlayer(null);
+      setValue('');
+      setSaved(false);
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      sessionChange.current = false;
+      setBusy(false);
+    }
   }
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
@@ -118,13 +144,15 @@ export function Profile({ username }: { username?: string }) {
     setError('');
     try {
       const profile = await api<PlayerProfile>('/me/profile', player ? 'PATCH' : 'POST',
-        player ? { displayName: value } : { username: value }, token);
+        player ? { displayName: value } : { username: value });
       setPlayer(profile);
       setValue(profile.displayName);
       setSaved(true);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        signOut();
+        setSession('signed-out');
+        setPlayer(null);
+        setValue('');
         setError('Your session expired. Sign in again to continue.');
       } else setError(errorText(error));
     } finally {
@@ -133,16 +161,16 @@ export function Profile({ username }: { username?: string }) {
   }
 
   return <Shell view="home" go={view => location.assign('/?view=' + view)}
-    accountLabel={username ? undefined : loaded && token ? 'Signed in' : null}>
+    accountLabel={username ? undefined : session === 'signed-in' ? 'Signed in' : null}>
     <div className="profile-page">
-      <h1>{username ? 'Player profile' : !token ? 'Sign in' : player ? 'Your profile' : loaded ? 'Create your profile' : 'Your profile'}</h1>
+      <h1>{username ? 'Player profile' : session === 'signed-out' ? 'Sign in' : session === 'signed-in' && !player ? 'Create your profile' : 'Your profile'}</h1>
       {error && <p className="notice" role="alert">{error}</p>}
       {username ? (
         player ? <ProfileCard player={player}/>
           : !error && <p role="status">Loading profile…</p>
-      ) : !token ? <GoogleButton signedIn={setTokenWithSession}/>
-        : !loaded ? (error
-          ? <button className="secondary" onClick={signOut}>Sign in again</button>
+      ) : session === 'signed-out' ? <GoogleButton signedIn={signIn}/>
+        : session !== 'signed-in' ? (session === 'error'
+          ? <button className="secondary" onClick={checkSession}>Retry</button>
           : <p role="status">Loading profile…</p>) : <>
           {player && <ProfileCard player={player} showPublicLink/>}
           <form className="profile-card profile-form" onSubmit={saveProfile}>

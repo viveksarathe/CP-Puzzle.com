@@ -104,6 +104,7 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
     : []);
   const blockIds = 'blockIds' in plan ? plan.blockIds : [];
   const findBlock = (id: string) => puzzle.blocks?.find(block => block.id === id);
+  const startingPlan = puzzle.type === 'REPAIR' ? puzzle.initialPlan : undefined;
   const [reportStatus, setReportStatus] = useState({ busy: false, sent: false, error: '' });
 
   async function report() {
@@ -210,6 +211,12 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
         {languages.map(option => <option key={option}>{option}</option>)}
       </select>
     </label> : null}
+    {startingPlan?.length ? <section className="progress-card starting-plan">
+      <h2>Starting plan to repair</h2>
+      <p><code>{startingPlan.map(id => findBlock(id)?.name ?? id).join(' → ')}</code></p>
+      {blockIds.length === 0 && !disabled && <button className="secondary" type="button"
+        onClick={() => setPlan({ blockIds: [...startingPlan] })}>Load starting plan</button>}
+    </section> : null}
     {'blockIds' in plan ? <section className="board" aria-labelledby="plan-title">
       <div className="board-head"><h2 id="plan-title">Your solution</h2>
         <small>{blockIds.length} {blockIds.length === 1 ? 'block' : 'blocks'}</small></div>

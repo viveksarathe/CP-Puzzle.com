@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { api, ApiError, readGoogleCredential, storeGoogleCredential } from './api';
+import { api } from './api';
 import type { PlayerProfile } from './api';
 
 export type View = 'home' | 'menu' | 'topics' | 'library' | 'friend' | 'progress' | 'play' | 'results';
@@ -16,16 +16,10 @@ export function Shell({ view, children, bar, go, exitLabel, exitMessage, matchSt
   const accountPage = accountLabel !== undefined;
   useEffect(() => {
     if (accountPage || exitLabel || !import.meta.env.VITE_GOOGLE_CLIENT_ID) return;
-    const token = readGoogleCredential();
-    if (!token) return;
     let active = true;
-    api<{ profile: PlayerProfile | null }>('/me', 'GET', undefined, token).then(({ profile }) => {
+    api<{ profile: PlayerProfile | null }>('/me').then(({ profile }) => {
       if (active) setVerifiedLabel(profile ? `@${profile.username}` : 'Finish setup');
-    }).catch(error => {
-      if (active && error instanceof ApiError && error.status === 401 && readGoogleCredential() === token) {
-        storeGoogleCredential('');
-      }
-    });
+    }).catch(() => { if (active) setVerifiedLabel(undefined); });
     return () => { active = false; };
   }, [accountPage, exitLabel]);
   const active = view === 'home' || view === 'progress' ? view : view === 'challenge' ? null : 'menu';

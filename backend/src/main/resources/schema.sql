@@ -12,6 +12,14 @@ CREATE TABLE IF NOT EXISTS players (
 CREATE UNIQUE INDEX IF NOT EXISTS players_username_lower
     ON players (lower(username));
 
+CREATE TABLE IF NOT EXISTS account_sessions (
+    token_hash text PRIMARY KEY,
+    google_subject text NOT NULL,
+    expires_at timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS account_sessions_expiry ON account_sessions (expires_at);
+
 CREATE TABLE IF NOT EXISTS puzzles (
     puzzle_id text PRIMARY KEY
 );
@@ -35,7 +43,8 @@ CREATE TABLE IF NOT EXISTS challenges (
 
 ALTER TABLE challenges
     ADD COLUMN IF NOT EXISTS difficulty text CHECK (difficulty IN ('EASY', 'MEDIUM', 'HARD', 'MIXED')),
-    ADD COLUMN IF NOT EXISTS duration_minutes integer NOT NULL DEFAULT 3 CHECK (duration_minutes IN (3, 5, 10));
+    ADD COLUMN IF NOT EXISTS duration_minutes integer NOT NULL DEFAULT 3 CHECK (duration_minutes IN (3, 5, 10)),
+    ADD COLUMN IF NOT EXISTS points_scoring boolean NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS challenge_puzzles (
     challenge_id uuid REFERENCES challenges,

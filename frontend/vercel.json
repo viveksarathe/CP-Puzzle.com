@@ -6,6 +6,14 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/api/me",
+      "destination": "https://cp-puzzles-api.onrender.com/api/me"
+    },
+    {
+      "source": "/api/me/:path*",
+      "destination": "https://cp-puzzles-api.onrender.com/api/me/:path*"
+    },
+    {
       "source": "/challenge/:code",
       "destination": "/index.html"
     },

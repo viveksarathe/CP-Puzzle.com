@@ -23,10 +23,38 @@ public class ChallengeService {
     public enum Outcome { WIN, LOSS, DRAW }
     public enum Difficulty { EASY, MEDIUM, HARD, MIXED }
     public record Review(String id, int version, String title, Solution solution) {}
-    public record Results(int yourScore, int friendScore, Outcome outcome, List<Review> reviews) {}
+    public record Scorecard(int solved, int solvePoints, int firstSolves, int missed, int points) {}
+    public record ScoringRules(int easyPoints, int mediumPoints, int hardPoints, int firstSolveBonus, int missPenalty) {
+        Scorecard score(List<ScoringCounts> counts, int slot) {
+            int solved = 0;
+            int solvePoints = 0;
+            int firstSolves = 0;
+            int missed = 0;
+            for (ScoringCounts difficulty : counts) {
+                if (difficulty.slot() != slot) continue;
+                int pointsPerSolve = switch (difficulty.difficulty()) {
+                    case "Easy" -> easyPoints;
+                    case "Medium" -> mediumPoints;
+                    case "Hard" -> hardPoints;
+                    default -> throw new IllegalStateException("Unexpected puzzle difficulty: " + difficulty.difficulty());
+                };
+                solved += difficulty.solved();
+                solvePoints += difficulty.solved() * pointsPerSolve;
+                firstSolves += difficulty.firstSolves();
+                missed += difficulty.missed();
+            }
+            int points = solvePoints + firstSolves * firstSolveBonus - missed * missPenalty;
+            return new Scorecard(solved, solvePoints, firstSolves, missed, points);
+        }
+    }
+    public record Results(int yourScore, int friendScore, Outcome outcome, List<Review> reviews,
+                          Scorecard yourBreakdown, Scorecard friendBreakdown) {}
+    public record Standing(int score, int solved) {}
+    public record LiveScore(Standing you, Standing opponent) {}
     public record State(String code, Phase phase, Instant serverTime, Instant startsAt, Instant endsAt,
                         Difficulty difficulty, int durationMinutes, boolean ready, boolean friendJoined, boolean friendReady,
-                        Integer position, Integer packSize, Puzzle puzzle, Results results, String opponentUsername) {}
+                        Integer position, Integer packSize, Puzzle puzzle, Results results, String opponentUsername,
+                        ScoringRules scoringRules, LiveScore liveScore) {}
     public record Entry(String inviteUrl, String participantToken, State state) {}
     public record AttemptResult(Verdict verdict) {}
     public record Exit(Instant resumeUntil, Instant serverTime) {}
@@ -42,6 +70,7 @@ public class ChallengeService {
     private final Clock clock;
     private final String webOrigin;
     private final SecureRandom random = new SecureRandom();
+    private static final ScoringRules POINTS = new ScoringRules(100, 150, 200, 25, 30);
 
     ChallengeService(ChallengeRepository repository, PuzzleService puzzles, PuzzleGrader grader,
                      Clock clock, @Value("${app.web-origin}") String webOrigin) {
@@ -62,7 +91,7 @@ public class ChallengeService {
         List<Summary> pack = makePack(selectedDifficulty);
         Instant now = now();
         Match match = new Match(UUID.randomUUID(), randomToken(12), now.plus(7, ChronoUnit.DAYS), null, null,
-            selectedDifficulty, minutes);
+            selectedDifficulty, minutes, true);
         repository.create(match, now, pack);
         String token = randomToken(32);
         repository.addPlayer(match.id(), 1, hash(token), now);
@@ -73,7 +102,7 @@ public class ChallengeService {
     public Match createPrivate(UUID sender, UUID recipient, Difficulty difficulty, int minutes) {
         Instant now = now();
         Match match = new Match(UUID.randomUUID(), randomToken(12), now.plus(7, ChronoUnit.DAYS), null, null,
-            difficulty, minutes);
+            difficulty, minutes, true);
         repository.create(match, now, makePack(difficulty));
         repository.addAccountPlayer(match.id(), 1, sender, hash(randomToken(32)), now);
         repository.addAccountPlayer(match.id(), 2, recipient, hash(randomToken(32)), now);
@@ -151,7 +180,7 @@ public class ChallengeService {
                 Instant end = start.plus(match.durationMinutes(), ChronoUnit.MINUTES);
                 repository.schedule(match.id(), start, end);
                 match = new Match(match.id(), match.code(), match.expiry(), start, end,
-                    match.difficulty(), match.durationMinutes());
+                    match.difficulty(), match.durationMinutes(), match.pointsScoring());
             }
         }
         return state(match, player, now);
@@ -165,7 +194,11 @@ public class ChallengeService {
         Phase phase = phase(match, now);
         if (phase == Phase.CANCELLED || phase == Phase.FINISHED) return new Exit(null, now);
         ensureActiveInvite(match, now);
-        return new Exit(repository.markAway(match.id(), player.slot(), now.plusSeconds(180)), now);
+        Instant resumeUntil = now.plusSeconds(180);
+        if (phase == Phase.PLAYING && repository.solved(match.id(), player.slot()) == repository.pack(match.id()).size()) {
+            return new Exit(resumeUntil, now);
+        }
+        return new Exit(repository.markAway(match.id(), player.slot(), resumeUntil), now);
     }
 
     @Transactional
@@ -201,13 +234,17 @@ public class ChallengeService {
             throw new ResponseStatusException(CONFLICT, "The match is outside its playing time.");
         }
         List<Pinned> pack = repository.pack(match.id());
-        if (position > pack.size() || position != repository.score(match.id(), player.slot()) + 1
+        if (position > pack.size() || position != repository.solved(match.id(), player.slot()) + 1
             || pack.get(position - 1).version() != request.version()) {
             throw new ResponseStatusException(CONFLICT, "Refresh to get the active puzzle.");
         }
         Pinned pinned = pack.get(position - 1);
         Verdict verdict = grader.grade(puzzles.load(pinned.puzzleId(), pinned.version()), request.answer()).verdict();
         repository.save(match.id(), player.slot(), position, request.attemptId(), request.answer(), verdict, now);
+        if (verdict == Verdict.CORRECT && position == pack.size()) {
+            repository.clearAway(match.id(), player.slot());
+            if (repository.solved(match.id(), 3 - player.slot()) == pack.size()) repository.finish(match.id(), now);
+        }
         return new AttemptResult(verdict);
     }
 
@@ -219,28 +256,38 @@ public class ChallengeService {
         Integer packSize = null;
         Puzzle puzzle = null;
         Results results = null;
+        LiveScore liveScore = null;
         if (phase == Phase.PLAYING || phase == Phase.FINISHED) {
             var pack = repository.pack(match.id());
-            int score = repository.score(match.id(), player.slot());
+            int friendSlot = friend.orElseThrow().slot();
+            List<ScoringCounts> counts = match.pointsScoring() ? repository.scoringCounts(match.id()) : List.of();
+            Scorecard yours = match.pointsScoring() ? POINTS.score(counts, player.slot()) : null;
+            Scorecard theirs = match.pointsScoring() ? POINTS.score(counts, friendSlot) : null;
+            int solved = yours == null ? repository.solved(match.id(), player.slot()) : yours.solved();
+            int friendSolved = theirs == null ? repository.solved(match.id(), friendSlot) : theirs.solved();
+            int score = yours == null ? solved : yours.points();
+            int otherScore = theirs == null ? friendSolved : theirs.points();
             packSize = pack.size();
-            if (phase == Phase.PLAYING && score < packSize) {
-                position = score + 1;
-                Pinned pinned = pack.get(score);
-                puzzle = puzzles.load(pinned.puzzleId(), pinned.version()).puzzle();
-            }
-            if (phase == Phase.FINISHED) {
-                int otherScore = repository.score(match.id(), friend.orElseThrow().slot());
-                var reviews = pack.stream().limit(score + 1L).map(pinned -> {
+            if (phase == Phase.PLAYING) {
+                liveScore = new LiveScore(new Standing(score, solved), new Standing(otherScore, friendSolved));
+                if (solved < packSize) {
+                    position = solved + 1;
+                    Pinned pinned = pack.get(solved);
+                    puzzle = puzzles.load(pinned.puzzleId(), pinned.version()).puzzle();
+                }
+            } else {
+                var reviews = pack.stream().limit(solved + 1L).map(pinned -> {
                     var definition = puzzles.load(pinned.puzzleId(), pinned.version());
                     return new Review(pinned.puzzleId(), pinned.version(), definition.puzzle().title(), definition.solution());
                 }).toList();
                 Outcome outcome = score == otherScore ? Outcome.DRAW : score > otherScore ? Outcome.WIN : Outcome.LOSS;
-                results = new Results(score, otherScore, outcome, reviews);
+                results = new Results(score, otherScore, outcome, reviews, yours, theirs);
             }
         }
         return new State(match.code(), phase, now, match.start(), match.end(), match.difficulty(), match.durationMinutes(),
             player.ready(), friend.isPresent(),
-            friend.map(Player::ready).orElse(false), position, packSize, puzzle, results, friend.map(Player::username).orElse(null));
+            friend.map(Player::ready).orElse(false), position, packSize, puzzle, results,
+            friend.map(Player::username).orElse(null), match.pointsScoring() ? POINTS : null, liveScore);
     }
 
     private Match lock(String code) {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, api, errorText, matchDifficultyLabels, readGoogleCredential } from './api';
+import { ApiError, api, errorText, matchDifficultyLabels } from './api';
 import type { MatchDifficulty, MatchDuration, PlayerProfile } from './api';
 
 export type FriendSettings = { difficulty: MatchDifficulty; durationMinutes: MatchDuration };
@@ -22,36 +22,39 @@ export function FriendInvites({ settings, initialOpponent = '', chooseSettings }
   initialOpponent?: string;
   chooseSettings?: (settings: FriendSettings) => void;
 }) {
-  const [token] = useState(readGoogleCredential);
   const [inbox, setInbox] = useState<Inbox>({ invites: [], recent: [] });
   const [username, setUsername] = useState(initialOpponent);
   const [selected, setSelected] = useState<PlayerProfile>();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [unavailable, setUnavailable] = useState(false);
+  const [availability, setAvailability] = useState<'loading' | 'available' | 'unavailable'>('loading');
+  const unavailable = availability === 'unavailable';
   const operation = useRef(false);
   const revision = useRef(0);
 
   useEffect(() => {
-    if (!token || unavailable) return;
+    if (!import.meta.env.VITE_GOOGLE_CLIENT_ID || unavailable) return;
     let active = true;
     let timeout: number;
     async function poll() {
       if (!operation.current && document.visibilityState === 'visible') {
         const currentRevision = revision.current;
         try {
-          const next = await api<Inbox>(base, 'GET', undefined, token);
-          if (active && currentRevision === revision.current) setInbox(next);
+          const next = await api<Inbox>(base);
+          if (active && currentRevision === revision.current) {
+            setInbox(next);
+            setAvailability('available');
+          }
         } catch (error) {
-          if (active && error instanceof ApiError && [401, 403].includes(error.status)) setUnavailable(true);
+          if (active && error instanceof ApiError && [401, 403].includes(error.status)) setAvailability('unavailable');
         }
       }
       if (active) timeout = window.setTimeout(poll, 5000);
     }
     void poll();
     return () => { active = false; window.clearTimeout(timeout); };
-  }, [token, unavailable]);
+  }, [unavailable]);
 
   async function run(action: () => Promise<void>) {
     if (operation.current) return;
@@ -74,14 +77,14 @@ export function FriendInvites({ settings, initialOpponent = '', chooseSettings }
 
   function respond(invite: Invite, action: 'accept' | 'decline' | 'cancel') {
     void run(async () => {
-      const updated = await api<Invite>(`${base}/${invite.id}/${action}`, 'POST', undefined, token);
+      const updated = await api<Invite>(`${base}/${invite.id}/${action}`, 'POST');
       updateInvite(updated);
       if (action === 'accept' && updated.code) location.assign(matchUrl(updated.code));
     });
   }
 
-  if (!token || unavailable) {
-    return settings && import.meta.env.VITE_GOOGLE_CLIENT_ID
+  if (availability !== 'available') {
+    return settings && unavailable
       ? <p className="section-gap lede"><a href="/account">Sign in and set up your profile</a> to invite by username.</p>
       : null;
   }
@@ -94,7 +97,7 @@ export function FriendInvites({ settings, initialOpponent = '', chooseSettings }
         event.preventDefault();
         void run(async () => {
           if (selected) {
-            const invite = await api<Invite>(base, 'POST', { ...settings, username: selected.username }, token);
+            const invite = await api<Invite>(base, 'POST', { ...settings, username: selected.username });
             updateInvite(invite);
             setStatus(`Invite sent to @${selected.username}.`);
             setSelected(undefined);

@@ -16,6 +16,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 
 @SpringBootApplication
 public class CpPuzzlesApplication {
@@ -41,14 +42,19 @@ public class CpPuzzlesApplication {
     }
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http) throws Exception {
+    SecurityFilterChain security(HttpSecurity http, AccountSessions sessions,
+                                 @Value("${app.web-origin}") String origin) throws Exception {
         return http.securityMatcher("/api/me", "/api/me/**")
             .cors(Customizer.withDefaults())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers(HttpMethod.DELETE, "/api/me/session").permitAll()
                 .anyRequest().authenticated())
+            .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, failure) ->
+                response.setStatus(401)))
+            .addFilterBefore(new AccountSessionFilter(sessions, origin), BearerTokenAuthenticationFilter.class)
             .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
             .build();
     }

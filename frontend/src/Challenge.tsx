@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, api, emptyPlan, errorText, matchDifficultyLabels, read, readGoogleCredential, save } from './api';
-import type { Attempt, Entry, Feedback, Match, Plan, Puzzle, Verdict } from './api';
+import { ApiError, api, emptyPlan, errorText, matchDifficultyLabels, read, save } from './api';
+import type { Attempt, Entry, Feedback, Match, Plan, Puzzle, Scorecard, ScoringRules, Verdict } from './api';
 import { FeedbackLink, Shell } from './layout';
 import type { View } from './layout';
 import { PuzzleView, SolutionDetails, SubmitBar, VoteControls } from './PuzzleView';
@@ -22,6 +22,32 @@ function remaining(snapshot: Snapshot, localTime: number) {
 
 function ClockDisplay({ seconds }: {seconds: number}) {
   return <p role="timer" className="match-clock">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</p>;
+}
+
+function LiveMatchStatus({ match, seconds }: {match: Match; seconds: number}) {
+  const live = match.liveScore;
+  if (!live) return <><span>{match.position ? `Puzzle ${match.position} of ${match.packSize}` : 'Pack complete'}</span>
+    <ClockDisplay seconds={seconds}/></>;
+  const scoredIn = match.scoringRules ? 'pts' : 'solves';
+  return <div className="live-scoreboard" role="group" aria-label="Live match scores">
+    <div><strong>You · {live.you.score} {scoredIn}</strong><small>{live.you.solved}/{match.packSize} solved</small></div>
+    <ClockDisplay seconds={seconds}/>
+    <div><strong>Opponent · {live.opponent.score} {scoredIn}</strong>
+      <small>{live.opponent.solved}/{match.packSize} solved</small></div>
+  </div>;
+}
+
+function MatchScore({ name, score, breakdown, rules }: {
+  name: string; score: number; breakdown?: Scorecard | null; rules?: ScoringRules | null;
+}) {
+  return <div>
+    <strong>{score}</strong>{name}
+    {breakdown && rules && <ul className="match-breakdown">
+      <li>{breakdown.solved} solved · +{breakdown.solvePoints}</li>
+      <li>{breakdown.firstSolves} first solves · +{breakdown.firstSolves * rules.firstSolveBonus}</li>
+      <li>{breakdown.missed} unsuccessful · {breakdown.missed ? '−' + breakdown.missed * rules.missPenalty : '0'}</li>
+    </ul>}
+  </div>;
 }
 
 function MatchPuzzle({ match, matchPath, token, seconds, current, refresh, exit }: {
@@ -70,7 +96,7 @@ function MatchPuzzle({ match, matchPath, token, seconds, current, refresh, exit 
     clear={() => edit({ blockIds: [] })} submit={() => void submit()}/>;
   return <Shell view="challenge" go={view => { if (!operation.current) exit(view); }} bar={bar} exitLabel="Exit match"
     exitMessage="You have 3 minutes to resume from Home. The match timer keeps running."
-    matchStatus={<><span>Puzzle {match.position} of {match.packSize}</span><ClockDisplay seconds={seconds}/></>}>
+    matchStatus={<LiveMatchStatus match={match} seconds={seconds}/>}>
     <PuzzleView puzzle={current} position={match.position!} total={match.packSize!} friend plan={plan}
       setPlan={edit} feedback={feedback} error={error} busy={busy} locked={locked || Boolean(pending)}
       onRetry={() => edit(plan)}/>
@@ -85,13 +111,15 @@ function leave(view: View) {
 export function Challenge({ code, accountMatch }: {code: string; accountMatch: boolean}) {
   const matchPath = (accountMatch ? "/me/challenges/" : "/challenges/") + code;
   const storageKey = `match-token:${code}`;
-  const [token, setToken] = useState(() => accountMatch ? readGoogleCredential() : read(storageKey, ''));
+  const [token, setToken] = useState(() => accountMatch ? '' : read(storageKey, ''));
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+  const canConnect = accountMatch || Boolean(token);
   const [awayUntil] = useState(() => {
     const previous = read<{code: string; until: number} | null>('match-resume', null);
     return read(`match-away:${code}`, previous?.code === code ? previous.until : 0);
   });
   const resumeRequested = new URLSearchParams(location.search).get("resume") === "1";
-  const [resumePending, setResumePending] = useState(awayUntil > 0 || (accountMatch && resumeRequested && Boolean(token)));
+  const [resumePending, setResumePending] = useState(awayUntil > 0 || (accountMatch && resumeRequested));
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -114,8 +142,11 @@ export function Challenge({ code, accountMatch }: {code: string; accountMatch: b
 
   function apply(next: Match) {
     const received = performance.now();
-    setSnapshot(previous => !previous || Date.parse(next.serverTime) >= Date.parse(previous.state.serverTime)
-      ? { state: next, received } : previous);
+    setSnapshot(previous => {
+      if (previous?.state.phase === 'FINISHED' || previous?.state.phase === 'CANCELLED') return previous;
+      return !previous || Date.parse(next.serverTime) >= Date.parse(previous.state.serverTime)
+        ? { state: next, received } : previous;
+    });
     setLocalTime(received);
   }
 
@@ -128,7 +159,7 @@ export function Challenge({ code, accountMatch }: {code: string; accountMatch: b
 
   useEffect(() => {
     if (!resumePending) return;
-    if (!token || (awayUntil > 0 && Date.now() >= awayUntil) || !resumeRequested) {
+    if (!canConnect || (awayUntil > 0 && Date.now() >= awayUntil) || !resumeRequested) {
       leave('home');
       return;
     }
@@ -142,16 +173,19 @@ export function Challenge({ code, accountMatch }: {code: string; accountMatch: b
       setResumePending(false);
     }).catch(error => {
       if (!active) return;
-      if (error instanceof ApiError && [401, 404, 410].includes(error.status)) {
+      if (accountMatch && error instanceof ApiError && error.status === 401) {
+        setNeedsSignIn(true);
+        setResumePending(false);
+      } else if (error instanceof ApiError && [401, 404, 410].includes(error.status)) {
         if (read<{code: string} | null>('match-resume', null)?.code === code) save('match-resume', null);
         leave('home');
       } else setPollError(errorText(error));
     });
     return () => { active = false; };
-  }, [awayUntil, code, matchPath, resumePending, resumeRequested, token]);
+  }, [accountMatch, awayUntil, canConnect, code, matchPath, resumePending, resumeRequested, token]);
 
   useEffect(() => {
-    if (resumePending || !token || state?.phase === 'FINISHED' || state?.phase === 'CANCELLED') return;
+    if (resumePending || needsSignIn || !canConnect || state?.phase === 'FINISHED' || state?.phase === 'CANCELLED') return;
     let active = true;
     let timeout: number;
     async function poll() {
@@ -160,6 +194,12 @@ export function Challenge({ code, accountMatch }: {code: string; accountMatch: b
         if (active) { apply(next); setPollError(''); }
       } catch (error) {
         if (active) {
+          if (accountMatch && error instanceof ApiError && error.status === 401) {
+            setNeedsSignIn(true);
+            setSnapshot(undefined);
+            setPollError('');
+            return;
+          }
           setPollError(errorText(error));
           if (error instanceof ApiError && error.status === 410) {
             setSnapshot(previous => previous && {
@@ -173,7 +213,7 @@ export function Challenge({ code, accountMatch }: {code: string; accountMatch: b
     }
     void poll();
     return () => { active = false; window.clearTimeout(timeout); };
-  }, [matchPath, token, state?.phase, resumePending]);
+  }, [accountMatch, canConnect, matchPath, needsSignIn, token, state?.phase, resumePending]);
 
   useEffect(() => {
     if (state?.phase !== 'COUNTDOWN' && state?.phase !== 'PLAYING') return;
@@ -224,7 +264,7 @@ export function Challenge({ code, accountMatch }: {code: string; accountMatch: b
   }
 
   const seconds = snapshot ? remaining(snapshot, localTime) : 0;
-  const canResume = Boolean(token) && !resumePending && state?.phase !== 'FINISHED' && state?.phase !== 'CANCELLED'
+  const canResume = canConnect && !resumePending && state?.phase !== 'FINISHED' && state?.phase !== 'CANCELLED'
     && Boolean(state);
 
   async function exit(view: View) {
@@ -259,22 +299,21 @@ export function Challenge({ code, accountMatch }: {code: string; accountMatch: b
   return <Shell view="challenge" go={exit} exitLabel={canResume ? 'Exit match' : undefined}
     exitMessage={state?.phase === 'LOBBY' ? 'You have 3 minutes to resume from Home.'
       : 'You have 3 minutes to resume from Home. The match timer keeps running.'}
-    matchStatus={state?.phase === 'COUNTDOWN' || state?.phase === 'PLAYING'
-      ? <><span>{state.phase === 'COUNTDOWN' ? 'Match starts in' : 'Pack complete'}</span>
-        <ClockDisplay seconds={seconds}/></> : undefined}>
+    matchStatus={state?.phase === 'PLAYING' ? <LiveMatchStatus match={state} seconds={seconds}/>
+      : state?.phase === 'COUNTDOWN' ? <><span>Match starts in</span><ClockDisplay seconds={seconds}/></> : undefined}>
     {error && <p className="notice" role="alert">{error}</p>}
     {pollError && <p className="notice" role="status">{pollError}</p>}
     {!state && <>
       <h1>Friend challenge</h1>
-      {token ? <>{pollError
+      {needsSignIn ? <a className="secondary wide section-gap" href="/account">Sign in to join</a> :
+        canConnect ? <>{pollError
         ? <button className="secondary" onClick={() => location.reload()}>Retry</button>
         : <p className="lede" role="status">Connecting to your match…</p>}</> : <>
-        {accountMatch ? <a className="secondary wide section-gap" href="/account">Sign in to join</a> : <>
         {preview ? <p className="tag match-settings">{preview.difficulty && matchDifficultyLabels[preview.difficulty] + ' · '}{preview.durationMinutes} min</p>
           : !error && <p className="lede" role="status">Loading invite…</p>}
         <button className="primary wide section-gap" disabled={busy || !preview} onClick={() => void act('join')}>
           {busy ? 'Joining…' : 'Join match'}
-        </button></>}
+        </button>
       </>}
     </>}
     {state?.phase === 'LOBBY' && <>
@@ -283,6 +322,11 @@ export function Challenge({ code, accountMatch }: {code: string; accountMatch: b
         {state.difficulty && `${matchDifficultyLabels[state.difficulty]} · `}{state.durationMinutes} min
       </p>
       <p className="lede">The countdown begins when both players are ready.</p>
+      {state.scoringRules && <p className="lede">
+        Per solve: Easy +{state.scoringRules.easyPoints}, Medium +{state.scoringRules.mediumPoints},
+        Hard +{state.scoringRules.hardPoints}. Earn +{state.scoringRules.firstSolveBonus} for solving a puzzle first.
+        Each incorrect or unreviewed submission costs {state.scoringRules.missPenalty} points. Highest total wins.
+      </p>}
       {!accountMatch && !state.friendJoined && <div className="progress-card">
         <label htmlFor="invite">Invite link</label>
         <input id="invite" readOnly value={invite} onFocus={event => event.target.select()}/>
@@ -303,12 +347,12 @@ export function Challenge({ code, accountMatch }: {code: string; accountMatch: b
     {state?.phase === 'CANCELLED' && <button className="primary wide section-gap" onClick={() => leave('home')}>Back to home</button>}
     {state?.phase === 'COUNTDOWN' && <h1>Get ready</h1>}
     {state?.phase === 'PLAYING' && <><h1>Waiting for results</h1>
-      <p className="lede">Both scores appear when time is up.</p></>}
+      <p className="lede">Results appear when your friend finishes or time runs out.</p></>}
     {state?.phase === 'FINISHED' && state.results && <>
       <h1>{({ WIN: 'You win', LOSS: 'Your friend wins', DRAW: 'Draw' })[state.results.outcome]}</h1>
       <div className="progress-card match-scores">
-        <div><strong>{state.results.yourScore}</strong>You</div>
-        <div><strong>{state.results.friendScore}</strong>Friend</div>
+        <MatchScore name="You" score={state.results.yourScore} breakdown={state.results.yourBreakdown} rules={state.scoringRules}/>
+        <MatchScore name="Friend" score={state.results.friendScore} breakdown={state.results.friendBreakdown} rules={state.scoringRules}/>
       </div>
       <h2 className="section-gap">Review puzzles</h2>
       {state.results.reviews.map(review => <details key={review.id} className="progress-card">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, api, emptyPlan, errorText, matchDifficultyLabels, read, resumeWindowMs, save } from './api';
+import { ApiError, api, emptyPlan, errorText, matchDifficultyLabels, read, save } from './api';
 import type { Attempt, Entry, Feedback, Match, Plan, Puzzle, Verdict } from './api';
 import { Shell } from './layout';
 import type { View } from './layout';
@@ -79,12 +79,17 @@ function MatchPuzzle({ match, token, seconds, current, refresh, exit }: {
 
 function leave(view: View) {
   const query = view === 'home' ? '?view=home' : `?view=${view}`;
-  window.location.assign('/' + query);
+  window.location.replace('/' + query);
 }
 
 export function Challenge({ code }: {code: string}) {
   const storageKey = `match-token:${code}`;
   const [token, setToken] = useState(() => read(storageKey, ''));
+  const [awayUntil] = useState(() => {
+    const previous = read<{code: string; until: number} | null>('match-resume', null);
+    return read(`match-away:${code}`, previous?.code === code ? previous.until : 0);
+  });
+  const [resumePending, setResumePending] = useState(awayUntil > 0);
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -110,7 +115,31 @@ export function Challenge({ code }: {code: string}) {
   }
 
   useEffect(() => {
-    if (!token || state?.phase === 'FINISHED') return;
+    if (!resumePending) return;
+    if (!token || Date.now() >= awayUntil || new URLSearchParams(location.search).get('resume') !== '1') {
+      leave('home');
+      return;
+    }
+    let active = true;
+    api<Match>(`/challenges/${code}/resume`, 'POST', undefined, token).then(next => {
+      if (!active) return;
+      save(`match-away:${code}`, 0);
+      if (read<{code: string} | null>('match-resume', null)?.code === code) save('match-resume', null);
+      history.replaceState(null, '', location.pathname);
+      apply(next);
+      setResumePending(false);
+    }).catch(error => {
+      if (!active) return;
+      if (error instanceof ApiError && [401, 404, 410].includes(error.status)) {
+        if (read<{code: string} | null>('match-resume', null)?.code === code) save('match-resume', null);
+        leave('home');
+      } else setPollError(errorText(error));
+    });
+    return () => { active = false; };
+  }, [awayUntil, code, resumePending, token]);
+
+  useEffect(() => {
+    if (resumePending || !token || state?.phase === 'FINISHED' || state?.phase === 'CANCELLED') return;
     let active = true;
     let timeout: number;
     async function poll() {
@@ -118,14 +147,21 @@ export function Challenge({ code }: {code: string}) {
         const next = await api<Match>(`/challenges/${code}`, 'GET', undefined, token);
         if (active) { apply(next); setPollError(''); }
       } catch (error) {
-        if (active) setPollError(errorText(error));
+        if (active) {
+          setPollError(errorText(error));
+          if (error instanceof ApiError && error.status === 410) {
+            setSnapshot(previous => previous && {
+              ...previous, state: { ...previous.state, phase: 'CANCELLED' },
+            });
+          }
+        }
         if (error instanceof ApiError && [401, 404, 410].includes(error.status)) return;
       }
       if (active) timeout = window.setTimeout(poll, 1000);
     }
     void poll();
     return () => { active = false; window.clearTimeout(timeout); };
-  }, [code, token, state?.phase]);
+  }, [code, token, state?.phase, resumePending]);
 
   useEffect(() => {
     if (state?.phase !== 'COUNTDOWN' && state?.phase !== 'PLAYING') return;
@@ -166,17 +202,33 @@ export function Challenge({ code }: {code: string}) {
   }
 
   const seconds = snapshot ? remaining(snapshot, localTime) : 0;
-  const canResume = Boolean(token) && state?.phase !== 'FINISHED';
+  const canResume = Boolean(token) && !resumePending && state?.phase !== 'FINISHED' && state?.phase !== 'CANCELLED'
+    && Boolean(state);
 
-  function exit(view: View) {
+  async function exit(view: View) {
     if (operation.current) return;
-    if (canResume) save('match-resume', { code, until: Date.now() + resumeWindowMs });
-    leave(view);
+    if (!canResume) { leave(view); return; }
+    operation.current = true;
+    try {
+      const started = Date.now();
+      const result = await api<{resumeUntil: string | null; serverTime: string}>(`/challenges/${code}/exit`, 'POST', undefined, token);
+      const until = result.resumeUntil ? started + Date.parse(result.resumeUntil) - Date.parse(result.serverTime) : 0;
+      if (until) {
+        save(`match-away:${code}`, until);
+        save('match-resume', { code, until });
+      }
+      leave(view);
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      operation.current = false;
+    }
   }
 
   if (state?.phase === 'PLAYING' && state.puzzle) {
     return <>
-      {pollError && <p className="connection-notice" role="status">{pollError} Reconnecting…</p>}
+      {error && <p className="connection-notice" role="alert">{error}</p>}
+      {pollError && <p className="connection-notice" role="status">{pollError}</p>}
       <MatchPuzzle key={`${code}:${state.position}:${state.puzzle.version}`} match={state} token={token}
         seconds={seconds} current={state.puzzle} refresh={refresh} exit={exit}/>
     </>;
@@ -192,7 +244,9 @@ export function Challenge({ code }: {code: string}) {
     {pollError && <p className="notice" role="status">{pollError}</p>}
     {!state && <>
       <h1>Friend challenge</h1>
-      {token ? <p className="lede" role="status">Connecting to your match…</p> : <>
+      {token ? <>{pollError
+        ? <button className="secondary" onClick={() => location.reload()}>Retry</button>
+        : <p className="lede" role="status">Connecting to your match…</p>}</> : <>
         <p className="lede">Join your friend for a timed puzzle match.</p>
         <button className="primary wide section-gap" disabled={busy} onClick={() => void act('join')}>
           {busy ? 'Joining…' : 'Join match'}
@@ -218,6 +272,7 @@ export function Challenge({ code }: {code: string}) {
         {busy ? 'Saving…' : state.ready ? 'Waiting for friend' : 'Ready'}
       </button>
     </>}
+    {state?.phase === 'CANCELLED' && <button className="primary wide section-gap" onClick={() => leave('home')}>Back to home</button>}
     {state?.phase === 'COUNTDOWN' && <h1>Get ready</h1>}
     {state?.phase === 'PLAYING' && <><h1>Waiting for results</h1>
       <p className="lede">Both scores appear when time is up.</p></>}

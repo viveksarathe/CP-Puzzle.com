@@ -55,6 +55,8 @@ CREATE TABLE IF NOT EXISTS challenge_players (
     PRIMARY KEY (challenge_id, slot)
 );
 
+ALTER TABLE challenge_players ADD COLUMN IF NOT EXISTS resume_until timestamptz;
+
 CREATE TABLE IF NOT EXISTS challenge_attempts (
     challenge_id uuid,
     slot integer,

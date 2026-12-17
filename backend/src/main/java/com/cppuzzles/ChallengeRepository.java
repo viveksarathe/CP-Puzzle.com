@@ -73,6 +73,24 @@ class ChallengeRepository {
             """).params(timestamp(now), id, slot).update();
     }
 
+    Optional<Instant> earliestResumeDeadline(UUID id) {
+        return jdbc.sql("SELECT resume_until FROM challenge_players WHERE challenge_id = ? AND resume_until IS NOT NULL ORDER BY resume_until LIMIT 1")
+            .param(id).query((rs, row) -> instant(rs.getObject(1, OffsetDateTime.class))).optional();
+    }
+
+    Instant markAway(UUID id, int slot, Instant until) {
+        return jdbc.sql("""
+            UPDATE challenge_players SET resume_until = COALESCE(resume_until, ?)
+            WHERE challenge_id = ? AND slot = ? RETURNING resume_until
+            """).params(timestamp(until), id, slot)
+            .query((rs, row) -> instant(rs.getObject(1, OffsetDateTime.class))).single();
+    }
+
+    void clearAway(UUID id, int slot) {
+        jdbc.sql("UPDATE challenge_players SET resume_until = NULL WHERE challenge_id = ? AND slot = ?")
+            .params(id, slot).update();
+    }
+
     void schedule(UUID id, Instant start, Instant end) {
         jdbc.sql("UPDATE challenges SET starts_at = ?, ends_at = ? WHERE challenge_id = ?")
             .params(timestamp(start), timestamp(end), id).update();

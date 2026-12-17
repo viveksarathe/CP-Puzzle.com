@@ -12,5 +12,5 @@ const initialView = view === 'menu' || view === 'progress' || view === 'library'
 createRoot(document.getElementById('root')!).render(
   match ? <Challenge code={match[1]}/>
     : profile || /^\/account\/?$/.test(location.pathname) ? <Profile username={profile?.[1]}/>
-    : <Solo initialView={initialView} autoResume={view === null && !params.has('puzzle')} initialPuzzle={params.get('puzzle')}/>,
+    : <Solo initialView={initialView} initialPuzzle={params.get('puzzle')}/>,
 );

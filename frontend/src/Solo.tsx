@@ -35,13 +35,12 @@ function randomOrder<T>(items: T[]): T[] {
   return ordered;
 }
 
-export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: View; autoResume: boolean; initialPuzzle: string | null}) {
+export function Solo({ initialView, initialPuzzle }: {initialView: View; initialPuzzle: string | null}) {
   const [progress, setProgress] = useState(() => read('progress', emptyProgress));
   const [puzzleResumeUntil, setPuzzleResumeUntil] = useState(() => read('puzzle-resume-until', 0));
   const [matchResume] = useState(() => read<{code: string; until: number} | null>('match-resume', null));
   const [now, setNow] = useState(Date.now);
-  const [view, setView] = useState<View>(autoResume && !puzzleResumeUntil && initialView === 'home'
-    && progress.round?.pack[progress.round.index] ? 'play' : initialView);
+  const [view, setView] = useState<View>(initialView);
   const [mode, setMode] = useState<'quick' | 'topics'>('quick');
   const [catalog, setCatalog] = useState<Summary[]>([]);
   const [matchDifficulty, setMatchDifficulty] = useState<MatchDifficulty>('MIXED');
@@ -218,7 +217,7 @@ export function Solo({ initialView, autoResume, initialPuzzle }: {initialView: V
       {puzzle && puzzleResumeUntil > now &&
         <button className="primary wide section-gap" disabled={busy} onClick={() => go('play')}>Resume puzzle</button>}
       {matchResume && matchResume.until > now &&
-        <a className="secondary wide section-gap" href={`/challenge/${matchResume.code}`} onClick={event => {
+        <a className="secondary wide section-gap" href={`/challenge/${matchResume.code}?resume=1`} onClick={event => {
           if (Date.now() < matchResume.until) return;
           event.preventDefault();
           setNow(Date.now());

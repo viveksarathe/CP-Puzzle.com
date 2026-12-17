@@ -37,6 +37,16 @@ public class ChallengeController {
         return challenges.get(code, token(auth));
     }
 
+    @PostMapping("/{code}/exit")
+    Exit exit(@PathVariable String code, @RequestHeader(name = "Authorization", required = false) String auth) {
+        return challenges.exit(code, token(auth));
+    }
+
+    @PostMapping("/{code}/resume")
+    State resume(@PathVariable String code, @RequestHeader(name = "Authorization", required = false) String auth) {
+        return challenges.resume(code, token(auth));
+    }
+
     @PutMapping("/{code}/attempts/{position}")
     AttemptResult attempt(@PathVariable String code, @PathVariable int position, @RequestBody PuzzleModels.Attempt attempt,
                           @RequestHeader(name = "Authorization", required = false) String auth) {

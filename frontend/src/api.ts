@@ -55,7 +55,7 @@ export type Plan = { blockIds: string[] } | Pair;
 export type Attempt = Plan & { version: number; attemptId: string };
 export interface Match {
   code: string;
-  phase: 'LOBBY' | 'COUNTDOWN' | 'PLAYING' | 'FINISHED';
+  phase: 'LOBBY' | 'COUNTDOWN' | 'PLAYING' | 'FINISHED' | 'CANCELLED';
   serverTime: string;
   startsAt?: string;
   endsAt?: string;

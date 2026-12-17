@@ -19,7 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ChallengeService {
-    public enum Phase { LOBBY, COUNTDOWN, PLAYING, FINISHED }
+    public enum Phase { LOBBY, COUNTDOWN, PLAYING, FINISHED, CANCELLED }
     public enum Outcome { WIN, LOSS, DRAW }
     public enum Difficulty { EASY, MEDIUM, HARD, MIXED }
     public record Review(String id, int version, String title, Solution solution) {}
@@ -29,6 +29,7 @@ public class ChallengeService {
                         Integer position, Integer packSize, Puzzle puzzle, Results results) {}
     public record Entry(String inviteUrl, String participantToken, State state) {}
     public record AttemptResult(Verdict verdict) {}
+    public record Exit(Instant resumeUntil, Instant serverTime) {}
 
     private final ChallengeRepository repository;
     private final PuzzleService puzzles;
@@ -128,6 +129,28 @@ public class ChallengeService {
     }
 
     @Transactional
+    public Exit exit(String code, String token) {
+        Match match = lock(code);
+        Player player = authenticate(repository.players(match.id()), token);
+        Instant now = now();
+        Phase phase = phase(match, now);
+        if (phase == Phase.CANCELLED || phase == Phase.FINISHED) return new Exit(null, now);
+        ensureActiveInvite(match, now);
+        return new Exit(repository.markAway(match.id(), player.slot(), now.plusSeconds(180)), now);
+    }
+
+    @Transactional
+    public State resume(String code, String token) {
+        Match match = lock(code);
+        Player player = authenticate(repository.players(match.id()), token);
+        Instant now = now();
+        if (phase(match, now) != Phase.CANCELLED && phase(match, now) != Phase.FINISHED) {
+            repository.clearAway(match.id(), player.slot());
+        }
+        return state(match, player, now);
+    }
+
+    @Transactional
     public AttemptResult attempt(String code, String token, int position, Attempt request) {
         Match match = lock(code);
         Player player = authenticate(repository.players(match.id()), token);
@@ -200,12 +223,19 @@ public class ChallengeService {
     }
 
     private void ensureActiveInvite(Match match, Instant now) {
+        if (phase(match, now) == Phase.CANCELLED) {
+            throw new ResponseStatusException(GONE, "This match was cancelled after a player left.");
+        }
         if (match.start() == null && !now.isBefore(match.expiry())) {
             throw new ResponseStatusException(GONE, "This invite has expired.");
         }
     }
 
     private Phase phase(Match match, Instant now) {
+        var deadline = repository.earliestResumeDeadline(match.id()).orElse(null);
+        if (deadline != null && !now.isBefore(deadline) && (match.end() == null || deadline.isBefore(match.end()))) {
+            return Phase.CANCELLED;
+        }
         if (match.start() == null) return Phase.LOBBY;
         if (now.isBefore(match.start())) return Phase.COUNTDOWN;
         if (now.isBefore(match.end())) return Phase.PLAYING;

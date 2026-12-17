@@ -213,3 +213,9 @@ a.account-link { display: inline-flex; align-items: center; min-height: 44px; te
 }
 .profile-form input:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 .profile-form button { min-height: 44px; justify-self: start; }
+
+.friend-invite-panel { display: grid; justify-items: start; gap: 9px; }
+.friend-invite-panel .profile-form { width: 100%; }
+.friend-invite-panel .lede { margin: 0; }
+.friend-invite-panel .actions { align-items: center; }
+.friend-invite-panel a.primary, .section-gap.actions a.primary { text-decoration: none; }

@@ -64,6 +64,7 @@ export interface Match {
   ready: boolean;
   friendJoined: boolean;
   friendReady: boolean;
+  opponentUsername?: string;
   position?: number;
   packSize?: number;
   puzzle?: Puzzle;

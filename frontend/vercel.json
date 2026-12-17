@@ -16,6 +16,10 @@
     {
       "source": "/profile/:username",
       "destination": "/index.html"
+    },
+    {
+      "source": "/friend-match/:code",
+      "destination": "/index.html"
     }
   ]
 }

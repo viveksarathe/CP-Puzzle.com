@@ -4,6 +4,7 @@ import type { Entry, Feedback, MatchDifficulty, MatchDuration, Plan, Puzzle, Sol
 import { Shell, Tile } from './layout';
 import type { View } from './layout';
 import { PuzzleView, SubmitBar } from './PuzzleView';
+import { FriendInvites } from './FriendInvites';
 
 type Outcome = 'first' | 'retry' | 'revealed';
 interface Round {
@@ -38,13 +39,19 @@ function randomOrder<T>(items: T[]): T[] {
 export function Solo({ initialView, initialPuzzle }: {initialView: View; initialPuzzle: string | null}) {
   const [progress, setProgress] = useState(() => read('progress', emptyProgress));
   const [puzzleResumeUntil, setPuzzleResumeUntil] = useState(() => read('puzzle-resume-until', 0));
-  const [matchResume] = useState(() => read<{code: string; until: number} | null>('match-resume', null));
+  const [matchResume] = useState(() => read<{code: string; until: number; accountMatch?: boolean} | null>('match-resume', null));
   const [now, setNow] = useState(Date.now);
   const [view, setView] = useState<View>(initialView);
   const [mode, setMode] = useState<'quick' | 'topics'>('quick');
   const [catalog, setCatalog] = useState<Summary[]>([]);
-  const [matchDifficulty, setMatchDifficulty] = useState<MatchDifficulty>('MIXED');
-  const [matchDuration, setMatchDuration] = useState<MatchDuration>(3);
+  const [matchDifficulty, setMatchDifficulty] = useState<MatchDifficulty>(() => {
+    const requested = new URLSearchParams(location.search).get('difficulty');
+    return requested && Object.hasOwn(matchDifficultyLabels, requested) ? requested as MatchDifficulty : 'MIXED';
+  });
+  const [matchDuration, setMatchDuration] = useState<MatchDuration>(() => {
+    const requested = Number(new URLSearchParams(location.search).get('minutes'));
+    return requested === 5 || requested === 10 ? requested : 3;
+  });
   const [busy, setBusy] = useState(false);
   const operation = useRef(false);
   const [error, setError] = useState('');
@@ -217,11 +224,12 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
       {puzzle && puzzleResumeUntil > now &&
         <button className="primary wide section-gap" disabled={busy} onClick={() => go('play')}>Resume puzzle</button>}
       {matchResume && matchResume.until > now &&
-        <a className="secondary wide section-gap" href={`/challenge/${matchResume.code}?resume=1`} onClick={event => {
+        <a className="secondary wide section-gap" href={`/${matchResume.accountMatch ? 'friend-match' : 'challenge'}/${matchResume.code}?resume=1`} onClick={event => {
           if (Date.now() < matchResume.until) return;
           event.preventDefault();
           setNow(Date.now());
         }}>Resume friend match</a>}
+      <FriendInvites key="home"/>
       <div className="menu section-gap">
         <Tile title="Quick Play" subtitle="Three puzzles · No timer" symbol="{ }" action={() => begin()} disabled={busy}/>
         <Tile title="Play a Friend" subtitle="Choose a difficulty and time limit" symbol="⇄" action={() => go('friend')} disabled={busy}/>
@@ -255,8 +263,14 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
             </label>)}
           </div>
         </fieldset>
-        <button className="primary wide" type="submit" disabled={busy}>{busy ? 'Creating invite…' : 'Create invite'}</button>
+        <button className="primary wide" type="submit" disabled={busy}>{busy ? 'Creating invite…' : 'Create invite link'}</button>
       </form>
+      <FriendInvites key="friend" settings={{ difficulty: matchDifficulty, durationMinutes: matchDuration }}
+        initialOpponent={new URLSearchParams(location.search).get('opponent') ?? ''}
+        chooseSettings={settings => {
+          setMatchDifficulty(settings.difficulty);
+          setMatchDuration(settings.durationMinutes);
+        }}/>
     </>}
     {view === 'menu' && <>
       <h1 tabIndex={-1}>New round</h1><p className="lede">Choose how you want to practice.</p>

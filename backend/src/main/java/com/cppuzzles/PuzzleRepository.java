@@ -75,6 +75,16 @@ public class PuzzleRepository {
             json.readValue(rs.getString(2), Grading.class))).optional();
     }
 
+    void savePracticeSolve(String id, UUID guestId, String subject) {
+        jdbc.sql("""
+            INSERT INTO practice_solves (player_key, puzzle_id)
+            SELECT player_key, ? FROM (VALUES (CAST(? AS text)), (CAST(? AS text))) AS keys(player_key)
+            WHERE player_key IS NOT NULL
+            ON CONFLICT DO NOTHING
+            """).params(id, guestId == null ? null : "guest:" + guestId, subject == null ? null : "account:" + subject)
+            .update();
+    }
+
     void vote(UUID guest, String id, int version, Vote vote) {
         jdbc.sql("""
             INSERT INTO puzzle_votes VALUES (?, ?, ?, ?)

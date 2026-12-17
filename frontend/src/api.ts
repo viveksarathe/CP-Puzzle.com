@@ -66,6 +66,7 @@ export interface Match {
   endsAt?: string;
   difficulty: MatchDifficulty | null;
   durationMinutes: MatchDuration;
+  puzzleCount?: number;
   ready: boolean;
   friendJoined: boolean;
   friendReady: boolean;

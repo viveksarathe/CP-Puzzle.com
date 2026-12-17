@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/challenges")
 public class ChallengeController {
     public record JoinRequest(String joinToken) {}
-    public record CreateRequest(Difficulty difficulty, Integer durationMinutes) {}
+    public record CreateRequest(Difficulty difficulty, Integer durationMinutes, Integer puzzleCount) {}
 
     private final ChallengeService challenges;
 
@@ -17,8 +17,8 @@ public class ChallengeController {
 
     @PostMapping
     Entry create(@RequestBody(required = false) CreateRequest request) {
-        return request == null ? challenges.create(null, null)
-            : challenges.create(request.difficulty(), request.durationMinutes());
+        return request == null ? challenges.create(null, null, null, null, null)
+            : challenges.create(request.difficulty(), request.durationMinutes(), request.puzzleCount(), null, null);
     }
 
     @GetMapping("/{code}/preview")
@@ -27,12 +27,12 @@ public class ChallengeController {
     @PostMapping("/{code}/join")
     Entry join(@PathVariable String code, @RequestHeader(name = "Authorization", required = false) String auth,
                @RequestBody(required = false) JoinRequest request) {
-        return challenges.join(code, token(auth), request == null ? null : request.joinToken());
+        return challenges.join(code, token(auth), request == null ? null : request.joinToken(), null, null);
     }
 
     @PostMapping("/{code}/ready")
     State ready(@PathVariable String code, @RequestHeader(name = "Authorization", required = false) String auth) {
-        return challenges.ready(code, Participant.guest(token(auth)));
+        return challenges.ready(code, Participant.guest(token(auth)), null);
     }
 
     @GetMapping("/{code}")

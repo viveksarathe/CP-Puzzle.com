@@ -2,7 +2,7 @@
 
 CP Puzzles is a mobile-first game about the algorithmic decisions behind contest solutions. Practice as a guest or send a friend a link for a 3-, 5-, or 10-minute match.
 
-The active set has 15 puzzles, with five each at Easy, Medium, and Hard. Open **Browse puzzles** to pick a difficulty and a specific puzzle. Easy and Medium are designed for mental play. Hard may benefit from a quick trace on paper.
+The active set has 55 puzzles: 35 Easy, 15 Medium, and 5 Hard. Open **Browse puzzles** to pick a difficulty and a specific puzzle. Easy and Medium are designed for mental play. Hard may benefit from a quick trace on paper.
 
 In **Play a Friend**, choose one difficulty for all five puzzles or choose Mixed for Easy → Medium → Medium → Hard → Easy. Both players get the same ordered pack and time limit.
 
@@ -79,9 +79,11 @@ For a short exercise, send an empty `blockIds` array and trace the HTTP 400 thro
 
    `WEB_ORIGIN` tells the API which browser origin to allow and which domain to use for friend invites. The Blueprint uses Render's free web service plan, which can take time to wake up after inactivity. [Render free plan behavior](https://render.com/docs/free)
 4. **Connect the frontend.** Once Render is healthy, set `VITE_API_BASE_URL` in the Vercel **Production** environment to the Render origin, for example `https://cp-puzzles-api.onrender.com`, then redeploy. Vite embeds the URL at build time. Keep database credentials in Render. [Vercel environment variables](https://vercel.com/docs/environment-variables)
-5. **Smoke test.** Open `https://YOUR-RENDER-SERVICE.onrender.com/api/puzzles` and check for 15 puzzles. On Vercel, open **Browse puzzles** and submit a solution. Then create a friend match and open the copied invite URL in a separate browser profile.
+5. **Smoke test.** Open `https://YOUR-RENDER-SERVICE.onrender.com/api/puzzles` and check for 55 puzzles. On Vercel, open **Browse puzzles** and submit a solution. Then create a friend match and open the copied invite URL in a separate browser profile.
 
 The API lists the latest versions of the puzzles in the playable set. The starter [puzzles.json](backend/src/main/resources/puzzles.json) also loads so saved drafts and pinned friend matches can still request their original versions. Keep prior version definitions when publishing a content correction.
+
+Friend matches use the selected count of 1 to 10 distinct puzzles and choose the pack when both players are ready. The server excludes any puzzle either player has already solved, even if a newer version exists. Practice and match solves follow signed-in accounts. Guest solves are tracked per browser. If too few eligible puzzles remain for the count and difficulty, the match stays in the lobby.
 
 ### Google sign-in and player profiles
 

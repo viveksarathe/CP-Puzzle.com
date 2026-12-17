@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, emptyPlan, errorText, matchDifficultyLabels, read, resumeWindowMs, save } from './api';
+import { api, emptyPlan, errorText, guestId, matchDifficultyLabels, read, resumeWindowMs, save } from './api';
 import type { Entry, Feedback, MatchDifficulty, MatchDuration, Plan, Puzzle, Solution, Summary } from './api';
 import { FeedbackLink, Shell, Tile } from './layout';
 import type { View } from './layout';
@@ -51,6 +51,10 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
   const [matchDuration, setMatchDuration] = useState<MatchDuration>(() => {
     const requested = Number(new URLSearchParams(location.search).get('minutes'));
     return requested === 5 || requested === 10 ? requested : 3;
+  });
+  const [matchPuzzleCount, setMatchPuzzleCount] = useState(() => {
+    const requested = Number(new URLSearchParams(location.search).get('puzzles'));
+    return Number.isInteger(requested) && requested >= 1 && requested <= 10 ? requested : 5;
   });
   const [busy, setBusy] = useState(false);
   const operation = useRef(false);
@@ -156,8 +160,8 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
 
   function createMatch() {
     void run(async () => {
-      const entry = await api<Entry>('/challenges', 'POST', {
-        difficulty: matchDifficulty, durationMinutes: matchDuration,
+      const entry = await api<Entry>('/me/play/challenges', 'POST', {
+        difficulty: matchDifficulty, durationMinutes: matchDuration, puzzleCount: matchPuzzleCount, guestId: guestId(),
       });
       save(`match-token:${entry.state.code}`, entry.participantToken);
       window.location.assign(`/challenge/${entry.state.code}`);
@@ -172,7 +176,9 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
   function submit() {
     if (!round || !puzzle || round.outcome) return;
     void run(async () => {
-      const feedback = await api<Feedback>(`/puzzles/${puzzle.id}/attempts`, 'POST', { ...round.plan, version: puzzle.version });
+      const feedback = await api<Feedback>(`/me/play/puzzles/${puzzle.id}/attempts`, 'POST', {
+        ...round.plan, version: puzzle.version, guestId: guestId(),
+      });
       if (feedback.verdict === 'CORRECT') {
         patchRound({ feedback, outcome: round.missed ? 'retry' : 'first' });
       } else {
@@ -244,7 +250,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
       </section>
       <button className="home-friend" type="button" onClick={() => go('friend')} disabled={busy}>
         <span className="home-friend-icon" aria-hidden="true">⇄</span>
-        <span><strong>Play a Friend</strong><small>Race through 5 puzzles in a timed 1v1</small></span>
+        <span><strong>Play a Friend</strong><small>Race through puzzles in a timed 1v1</small></span>
         <span aria-hidden="true">→</span>
       </button>
       <FriendInvites key="home"/>
@@ -263,7 +269,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
     </>}
     {view === 'friend' && <>
       <h1 tabIndex={-1}>Play a Friend</h1>
-      <p className="lede">Both players get the same five puzzles and time limit.</p>
+      <p className="lede">Both players get the same puzzles and time limit. Puzzles either player has already solved are skipped.</p>
       <form onSubmit={event => { event.preventDefault(); createMatch(); }}>
         <fieldset className="options" disabled={busy}>
           <legend>Difficulty</legend>
@@ -275,7 +281,16 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
                 {matchDifficultyLabels[difficulty]}
               </label>)}
           </div>
-          {matchDifficulty === 'MIXED' && <p className="lede match-order">Easy → Medium → Medium → Hard → Easy</p>}
+        </fieldset>
+        <fieldset className="options" disabled={busy}>
+          <legend>Number of puzzles</legend>
+          <div className="actions">
+            <button className="secondary" type="button" aria-label="Fewer puzzles"
+              disabled={matchPuzzleCount === 1} onClick={() => setMatchPuzzleCount(count => Math.max(1, count - 1))}>−</button>
+            <output className="match-count-value" aria-label="Selected puzzle count">{matchPuzzleCount}</output>
+            <button className="secondary" type="button" aria-label="More puzzles"
+              disabled={matchPuzzleCount === 10} onClick={() => setMatchPuzzleCount(count => Math.min(10, count + 1))}>+</button>
+          </div>
         </fieldset>
         <fieldset className="options" disabled={busy}>
           <legend>Time limit</legend>
@@ -289,11 +304,12 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
         </fieldset>
         <button className="primary wide" type="submit" disabled={busy}>{busy ? 'Creating invite…' : 'Create invite link'}</button>
       </form>
-      <FriendInvites key="friend" settings={{ difficulty: matchDifficulty, durationMinutes: matchDuration }}
+      <FriendInvites key="friend" settings={{ difficulty: matchDifficulty, durationMinutes: matchDuration, puzzleCount: matchPuzzleCount }}
         initialOpponent={new URLSearchParams(location.search).get('opponent') ?? ''}
         chooseSettings={settings => {
           setMatchDifficulty(settings.difficulty);
           setMatchDuration(settings.durationMinutes);
+          setMatchPuzzleCount(settings.puzzleCount ?? 5);
         }}/>
     </>}
     {view === 'menu' && <>

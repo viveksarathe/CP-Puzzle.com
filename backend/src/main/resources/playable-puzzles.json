@@ -1380,5 +1380,3105 @@
       "wrong": [],
       "explanation": "On weights [1, 2, 3, 4] with limit 5, the strategy uses three boats. Pairing each heavy passenger with a light one fits everyone in two boats."
     }
+  },
+  {
+    "puzzle": {
+      "id": "even-number-total",
+      "version": 1,
+      "title": "Even Number Total",
+      "topic": "Arrays",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "Sum the even integers in a list. Include negative even integers and every occurrence of a repeated number.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 integers, each between -100 and 100. The list may be empty.",
+      "input": "[4, 3, -2, 5]",
+      "output": "2",
+      "examples": [
+        {
+          "input": "[4, 3, -2, 5]",
+          "output": "2",
+          "explanation": "The even entries are 4 and -2."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "An empty list contributes nothing."
+        },
+        {
+          "input": "[2, 2, 0]",
+          "output": "4",
+          "explanation": "Both copies of 2 contribute."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "keep-odd-numbers",
+          "name": "keepOddNumbers",
+          "description": "Keep every integer not divisible by 2.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> keepOddNumbers(vector<int> values) {\n    std::erase_if(values, [](int x) { return x % 2 == 0; });\n    return values;\n}"
+        },
+        {
+          "id": "sum-prepared-values",
+          "name": "sumPreparedValues",
+          "description": "Add the prepared numbers.",
+          "input": "The prepared list of integers.",
+          "output": "The requested integer.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int sumPreparedValues(vector<int> values) {\n    return std::accumulate(values.begin(), values.end(), 0);\n}"
+        },
+        {
+          "id": "keep-even-numbers",
+          "name": "keepEvenNumbers",
+          "description": "Keep every integer divisible by 2.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> keepEvenNumbers(vector<int> values) {\n    std::erase_if(values, [](int x) { return x % 2 != 0; });\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "keep-even-numbers",
+          "sum-prepared-values"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "keep-odd-numbers",
+            "sum-prepared-values"
+          ],
+          "message": "The odd numbers are excluded from the required sum.",
+          "input": "[4, 3, -2, 5]",
+          "actual": "8",
+          "expected": "2"
+        }
+      ],
+      "explanation": "Keep the even entries and add them. This takes O(n) time."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "rising-steps",
+      "version": 1,
+      "title": "Rising Steps",
+      "topic": "Arrays",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "Count the adjacent pairs in which the next reading is strictly larger than the previous reading.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 integers, each between -100 and 100. The list may be empty.",
+      "input": "[2, 2, 4, 1]",
+      "output": "1",
+      "examples": [
+        {
+          "input": "[2, 2, 4, 1]",
+          "output": "1",
+          "explanation": "Only the move from 2 to 4 rises."
+        },
+        {
+          "input": "[6]",
+          "output": "0",
+          "explanation": "One reading forms no adjacent pair."
+        },
+        {
+          "input": "[1, 3, 5]",
+          "output": "2",
+          "explanation": "Each neighboring pair rises."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "collect-rising-steps",
+          "name": "collectRisingSteps",
+          "description": "Collect each later reading that exceeds its predecessor.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> collectRisingSteps(vector<int> values) {\n    vector<int> rises;\n    for (size_t i=1; i<values.size(); ++i) if (values[i]>values[i-1]) rises.push_back(values[i]);\n    return rises;\n}"
+        },
+        {
+          "id": "collect-non-falling-steps",
+          "name": "collectNonFallingSteps",
+          "description": "Collect each later reading that is at least its predecessor.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> collectNonFallingSteps(vector<int> values) {\n    vector<int> steps;\n    for (size_t i=1; i<values.size(); ++i) if (values[i]>=values[i-1]) steps.push_back(values[i]);\n    return steps;\n}"
+        },
+        {
+          "id": "count-prepared-items",
+          "name": "countPreparedItems",
+          "description": "Count the items passed in.",
+          "input": "The prepared list of integers.",
+          "output": "The requested integer.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int countPreparedItems(vector<int> values) {\n    return static_cast<int>(values.size());\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "collect-rising-steps",
+          "count-prepared-items"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "collect-non-falling-steps",
+            "count-prepared-items"
+          ],
+          "message": "The equal readings do not form a rise.",
+          "input": "[2, 2, 4, 1]",
+          "actual": "2",
+          "expected": "1"
+        }
+      ],
+      "explanation": "Compare neighbors using a strict inequality, then count the rises."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "cap-sensor-readings",
+      "version": 1,
+      "title": "Capped Sensor Readings",
+      "topic": "Arrays",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "For each sensor reading, cap its value at 10. Return the sum of the capped readings. Values below 10 retain their original value.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 integers between 0 and 100. The list may be empty.",
+      "input": "[6, 14, 10]",
+      "output": "26",
+      "examples": [
+        {
+          "input": "[6, 14, 10]",
+          "output": "26",
+          "explanation": "The capped readings are 6, 10, and 10."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "There are no sensor readings."
+        },
+        {
+          "input": "[11, 30]",
+          "output": "20",
+          "explanation": "Both readings become 10."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "cap-readings-at-ten",
+          "name": "capReadingsAtTen",
+          "description": "Replace values above 10 with 10.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> capReadingsAtTen(vector<int> values) {\n    for (int& x : values) x = min(x, 10);\n    return values;\n}"
+        },
+        {
+          "id": "sum-prepared-values",
+          "name": "sumPreparedValues",
+          "description": "Add the prepared numbers.",
+          "input": "The prepared list of integers.",
+          "output": "The requested integer.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int sumPreparedValues(vector<int> values) {\n    return std::accumulate(values.begin(), values.end(), 0);\n}"
+        },
+        {
+          "id": "raise-readings-to-ten",
+          "name": "raiseReadingsToTen",
+          "description": "Replace values below 10 with 10.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> raiseReadingsToTen(vector<int> values) {\n    for (int& x : values) x = max(x, 10);\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "cap-readings-at-ten",
+          "sum-prepared-values"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "raise-readings-to-ten",
+            "sum-prepared-values"
+          ],
+          "message": "A cap lowers large readings. It does not raise small ones.",
+          "input": "[6, 14, 10]",
+          "actual": "34",
+          "expected": "26"
+        }
+      ],
+      "explanation": "Take the smaller of the reading and 10 before summing."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "odd-positions",
+      "version": 1,
+      "title": "Odd Positions",
+      "topic": "Arrays",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "Count how many entries at odd positions are positive. Positions are numbered from 1. Zero does not count.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 integers, each between -100 and 100. The list may be empty.",
+      "input": "[-2, 9, 3, 8]",
+      "output": "1",
+      "examples": [
+        {
+          "input": "[-2, 9, 3, 8]",
+          "output": "1",
+          "explanation": "Positions 1 and 3 hold -2 and 3. Only 3 is positive."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "There are no positions."
+        },
+        {
+          "input": "[0, 4, 5]",
+          "output": "1",
+          "explanation": "Position 1 is zero and position 3 is positive."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "keep-positive-at-odd-positions",
+          "name": "keepPositiveAtOddPositions",
+          "description": "Keep positive values at positions 1, 3, 5, and so on.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> keepPositiveAtOddPositions(vector<int> values) {\n    vector<int> kept;\n    for (size_t i=0; i<values.size(); i+=2) if (values[i]>0) kept.push_back(values[i]);\n    return kept;\n}"
+        },
+        {
+          "id": "count-prepared-items",
+          "name": "countPreparedItems",
+          "description": "Count the items passed in.",
+          "input": "The prepared list of integers.",
+          "output": "The requested integer.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int countPreparedItems(vector<int> values) {\n    return static_cast<int>(values.size());\n}"
+        },
+        {
+          "id": "keep-positive-at-even-positions",
+          "name": "keepPositiveAtEvenPositions",
+          "description": "Keep positive values at positions 2, 4, 6, and so on.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> keepPositiveAtEvenPositions(vector<int> values) {\n    vector<int> kept;\n    for (size_t i=1; i<values.size(); i+=2) if (values[i]>0) kept.push_back(values[i]);\n    return kept;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "keep-positive-at-odd-positions",
+          "count-prepared-items"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "keep-positive-at-even-positions",
+            "count-prepared-items"
+          ],
+          "message": "The first element is position 1.",
+          "input": "[-2, 9, 3, 8]",
+          "actual": "2",
+          "expected": "1"
+        }
+      ],
+      "explanation": "Visit zero-based indices 0, 2, 4, and count the positive entries."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "distinct-lockers",
+      "version": 1,
+      "title": "Distinct Lockers",
+      "topic": "Hashing",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "A log records one locker ID per opening. Count how many different lockers were opened.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 integers between 0 and 100. The list may be empty.",
+      "input": "[2, 2, 5, 2]",
+      "output": "2",
+      "examples": [
+        {
+          "input": "[2, 2, 5, 2]",
+          "output": "2",
+          "explanation": "Only lockers 2 and 5 appear."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "No locker was opened."
+        },
+        {
+          "input": "[8, 8, 8]",
+          "output": "1",
+          "explanation": "Three openings can belong to one locker."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "count-prepared-items",
+          "name": "countPreparedItems",
+          "description": "Count the items passed in.",
+          "input": "The prepared list of integers.",
+          "output": "The requested integer.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int countPreparedItems(vector<int> values) {\n    return static_cast<int>(values.size());\n}"
+        },
+        {
+          "id": "keep-one-entry-per-locker",
+          "name": "keepOneEntryPerLocker",
+          "description": "Keep the first appearance of every locker ID, regardless of spacing.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> keepOneEntryPerLocker(vector<int> values) {\n    unordered_set<int> seen;\n    vector<int> kept;\n    for (int x : values) if (seen.insert(x).second) kept.push_back(x);\n    return kept;\n}"
+        },
+        {
+          "id": "collapse-adjacent-locker-entries",
+          "name": "collapseAdjacentLockerEntries",
+          "description": "Collapse each consecutive run of identical IDs into one entry.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> collapseAdjacentLockerEntries(vector<int> values) {\n    values.erase(unique(values.begin(), values.end()), values.end());\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "keep-one-entry-per-locker",
+          "count-prepared-items"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "collapse-adjacent-locker-entries",
+            "count-prepared-items"
+          ],
+          "message": "Locker 2 reappears after 5, so adjacent deduplication keeps it twice.",
+          "input": "[2, 2, 5, 2]",
+          "actual": "3",
+          "expected": "2"
+        }
+      ],
+      "explanation": "Track every seen ID. Count an ID only when it first enters the set."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "lonely-labels",
+      "version": 1,
+      "title": "Lonely Labels",
+      "topic": "Hashing",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "Count how many labels appear exactly once in the list. The same label can appear again anywhere.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 integers between 0 and 100. The list may be empty.",
+      "input": "[7, 2, 7, 1, 7]",
+      "output": "2",
+      "examples": [
+        {
+          "input": "[7, 2, 7, 1, 7]",
+          "output": "2",
+          "explanation": "Only labels 2 and 1 appear once."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "There are no labels."
+        },
+        {
+          "input": "[4, 4, 9, 9]",
+          "output": "0",
+          "explanation": "Both labels repeat."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "keep-single-occurrence-labels",
+          "name": "keepSingleOccurrenceLabels",
+          "description": "Keep labels with total frequency exactly one.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> keepSingleOccurrenceLabels(vector<int> values) {\n    unordered_map<int,int> freq;\n    for (int x : values) ++freq[x];\n    std::erase_if(values, [&](int x) { return freq[x]!=1; });\n    return values;\n}"
+        },
+        {
+          "id": "keep-repeating-labels",
+          "name": "keepRepeatingLabels",
+          "description": "Keep each occurrence of labels with total frequency at least two.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> keepRepeatingLabels(vector<int> values) {\n    unordered_map<int,int> freq;\n    for (int x : values) ++freq[x];\n    std::erase_if(values, [&](int x) { return freq[x]<2; });\n    return values;\n}"
+        },
+        {
+          "id": "count-prepared-items",
+          "name": "countPreparedItems",
+          "description": "Count the items passed in.",
+          "input": "The prepared list of integers.",
+          "output": "The requested integer.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int countPreparedItems(vector<int> values) {\n    return static_cast<int>(values.size());\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "keep-single-occurrence-labels",
+          "count-prepared-items"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "keep-repeating-labels",
+            "count-prepared-items"
+          ],
+          "message": "Every occurrence of 7 must be discarded.",
+          "input": "[7, 2, 7, 1, 7]",
+          "actual": "3",
+          "expected": "2"
+        }
+      ],
+      "explanation": "Count frequencies across the whole list and retain only entries with frequency one."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "zero-sum-pair-labels",
+      "version": 1,
+      "title": "Partner Labels",
+      "topic": "Hashing",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "Count how many different positive labels have their negative counterpart somewhere in the list. Each positive label can contribute only once.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 integers, each between -100 and 100. The list may be empty.",
+      "input": "[2, -2, 2, 3, -5, 0]",
+      "output": "1",
+      "examples": [
+        {
+          "input": "[2, -2, 2, 3, -5, 0]",
+          "output": "1",
+          "explanation": "Only 2 has its matching -2."
+        },
+        {
+          "input": "[0, 0, -3]",
+          "output": "0",
+          "explanation": "Zero is not positive and 3 is absent."
+        },
+        {
+          "input": "[1, -1, 3, -3]",
+          "output": "2",
+          "explanation": "Both positive labels have counterparts."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "count-prepared-items",
+          "name": "countPreparedItems",
+          "description": "Count the items passed in.",
+          "input": "The prepared list of integers.",
+          "output": "The requested integer.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int countPreparedItems(vector<int> values) {\n    return static_cast<int>(values.size());\n}"
+        },
+        {
+          "id": "collect-matched-positive-labels",
+          "name": "collectMatchedPositiveLabels",
+          "description": "Keep distinct positive values whose negatives are present.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> collectMatchedPositiveLabels(vector<int> values) {\n    unordered_set<int> all(values.begin(), values.end());\n    vector<int> kept;\n    for (int x : all) if (x>0 && all.contains(-x)) kept.push_back(x);\n    return kept;\n}"
+        },
+        {
+          "id": "collect-matched-positive-entries",
+          "name": "collectMatchedPositiveEntries",
+          "description": "Keep all positive occurrences whose negatives are present.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> collectMatchedPositiveEntries(vector<int> values) {\n    unordered_set<int> all(values.begin(), values.end());\n    std::erase_if(values, [&](int x) { return x<=0 || !all.contains(-x); });\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "collect-matched-positive-labels",
+          "count-prepared-items"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "collect-matched-positive-entries",
+            "count-prepared-items"
+          ],
+          "message": "Multiple copies of 2 still represent one matching label.",
+          "input": "[2, -2, 2, 3, -5, 0]",
+          "actual": "2",
+          "expected": "1"
+        }
+      ],
+      "explanation": "Use a set for membership and count each positive key with its negative present."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "third-place-score",
+      "version": 1,
+      "title": "Third Place Score",
+      "topic": "Sorting",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "Return the third score when scores are ranked from highest to lowest. Tied scores occupy separate positions.\n\nUse one preparation block, then one result block.",
+      "constraints": "There are 3 to 100 scores, each between 0 and 100.",
+      "input": "[3, 9, 4, 9]",
+      "output": "4",
+      "examples": [
+        {
+          "input": "[3, 9, 4, 9]",
+          "output": "4",
+          "explanation": "The ranking is 9, 9, 4, 3."
+        },
+        {
+          "input": "[5, 5, 5]",
+          "output": "5",
+          "explanation": "All three positions are tied."
+        },
+        {
+          "input": "[1, 2, 3, 4, 5]",
+          "output": "3",
+          "explanation": "The top three are 5, 4, and 3."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "rank-scores-from-lowest",
+          "name": "rankScoresFromLowest",
+          "description": "Sort scores in increasing order, retaining duplicates.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> rankScoresFromLowest(vector<int> values) {\n    sort(values.begin(), values.end());\n    return values;\n}"
+        },
+        {
+          "id": "rank-scores-from-highest",
+          "name": "rankScoresFromHighest",
+          "description": "Sort scores in decreasing order, retaining duplicates.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> rankScoresFromHighest(vector<int> values) {\n    sort(values.rbegin(), values.rend());\n    return values;\n}"
+        },
+        {
+          "id": "read-third-score",
+          "name": "readThirdScore",
+          "description": "Read the score at position 3 in the supplied list.",
+          "input": "The prepared list of integers.",
+          "output": "The requested integer.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "int readThirdScore(vector<int> values) {\n    return values[2];\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "rank-scores-from-highest",
+          "read-third-score"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "rank-scores-from-lowest",
+            "read-third-score"
+          ],
+          "message": "Ascending order puts a top score in the third slot on this input.",
+          "input": "[3, 9, 4, 9]",
+          "actual": "9",
+          "expected": "4"
+        }
+      ],
+      "explanation": "Sort decreasingly and read zero-based index 2."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "smallest-distinct-gap",
+      "version": 1,
+      "title": "Smallest Gap",
+      "topic": "Sorting",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "Given distinct integers, return the smallest positive difference between any two of them. Difference means the larger number minus the smaller.\n\nUse one preparation block, then one result block.",
+      "constraints": "There are 2 to 100 distinct integers from -100 to 100.",
+      "input": "[11, 3, 15, 4]",
+      "output": "1",
+      "examples": [
+        {
+          "input": "[11, 3, 15, 4]",
+          "output": "1",
+          "explanation": "The closest pair is 3 and 4."
+        },
+        {
+          "input": "[-3, 8]",
+          "output": "11",
+          "explanation": "There is only one pair."
+        },
+        {
+          "input": "[0, -5, -2]",
+          "output": "2",
+          "explanation": "The closest pair is -2 and 0."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "preserve-gap-candidate-order",
+          "name": "preserveGapCandidateOrder",
+          "description": "Keep the values in the supplied order.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> preserveGapCandidateOrder(vector<int> values) {\n    return values;\n}"
+        },
+        {
+          "id": "sort-gap-candidates",
+          "name": "sortGapCandidates",
+          "description": "Sort the values in increasing order.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> sortGapCandidates(vector<int> values) {\n    sort(values.begin(), values.end());\n    return values;\n}"
+        },
+        {
+          "id": "min-neighbor-gap",
+          "name": "minNeighborGap",
+          "description": "Return the smallest absolute difference between neighbors in the supplied list.",
+          "input": "The prepared list of integers.",
+          "output": "The requested integer.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "int minNeighborGap(vector<int> values) {\n    int best = abs(values[1]-values[0]);\n    for (size_t i=2; i<values.size(); ++i) best=min(best,abs(values[i]-values[i-1]));\n    return best;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "sort-gap-candidates",
+          "min-neighbor-gap"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "preserve-gap-candidate-order",
+            "min-neighbor-gap"
+          ],
+          "message": "The closest values 3 and 4 are not neighbors in the input.",
+          "input": "[11, 3, 15, 4]",
+          "actual": "8",
+          "expected": "1"
+        }
+      ],
+      "explanation": "After sorting, a minimum gap always occurs between neighbors. Sorting takes O(n log n)."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "first-at-least-seven",
+      "version": 1,
+      "title": "First at Least Seven",
+      "topic": "Binary search",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "In a sorted list, find the first position with a value of at least 7. Return its zero-based index, or -1 when it does not exist.\n\nUse one preparation block, then one result block.",
+      "constraints": "The list has at most 100 integers in nondecreasing order. Repeated values are allowed.",
+      "input": "[2, 7, 7, 9]",
+      "output": "1",
+      "examples": [
+        {
+          "input": "[2, 7, 7, 9]",
+          "output": "1",
+          "explanation": "The first 7 is at index 1."
+        },
+        {
+          "input": "[]",
+          "output": "-1",
+          "explanation": "There is no qualifying element."
+        },
+        {
+          "input": "[8, 9]",
+          "output": "0",
+          "explanation": "The first element already qualifies."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "collect-indices-starting-at-seven",
+          "name": "collectIndicesStartingAtSeven",
+          "description": "Find the first value at least 7 and return its index if present.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "Returns zero or one index, in zero-based indexing.",
+          "code": "vector<int> collectIndicesStartingAtSeven(vector<int> values) {\n    auto it = lower_bound(values.begin(), values.end(), 7);\n    return it==values.end() ? vector<int>{} : vector<int>{static_cast<int>(it-values.begin())};\n}"
+        },
+        {
+          "id": "collect-indices-above-seven",
+          "name": "collectIndicesAboveSeven",
+          "description": "Find the first value strictly above 7 and return its index if present.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "Returns zero or one index, in zero-based indexing.",
+          "code": "vector<int> collectIndicesAboveSeven(vector<int> values) {\n    auto it = upper_bound(values.begin(), values.end(), 7);\n    return it==values.end() ? vector<int>{} : vector<int>{static_cast<int>(it-values.begin())};\n}"
+        },
+        {
+          "id": "index-or-missing",
+          "name": "indexOrMissing",
+          "description": "Return the only saved index, or -1 for an empty list.",
+          "input": "The prepared list of integers.",
+          "output": "The requested integer.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "int indexOrMissing(vector<int> values) {\n    return values.empty() ? -1 : values.front();\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "collect-indices-starting-at-seven",
+          "index-or-missing"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "collect-indices-above-seven",
+            "index-or-missing"
+          ],
+          "message": "The value 7 itself satisfies the condition.",
+          "input": "[2, 7, 7, 9]",
+          "actual": "3",
+          "expected": "1"
+        }
+      ],
+      "explanation": "Use a lower bound, which returns the first value greater than or equal to the target."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "count-sorted-fives",
+      "version": 1,
+      "title": "Count the Fives",
+      "topic": "Binary search",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "Count occurrences of 5 in a sorted list. Duplicates count separately.\n\nUse one preparation block, then one result block.",
+      "constraints": "The list has at most 100 integers from 0 to 100 in nondecreasing order.",
+      "input": "[1, 5, 5, 8]",
+      "output": "2",
+      "examples": [
+        {
+          "input": "[1, 5, 5, 8]",
+          "output": "2",
+          "explanation": "Indices 1 and 2 contain 5."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "The list is empty."
+        },
+        {
+          "input": "[6, 7]",
+          "output": "0",
+          "explanation": "The lower and upper search boundaries coincide."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "subtract-boundary-offsets",
+          "name": "subtractBoundaryOffsets",
+          "description": "Subtract the first offset from the second.",
+          "input": "The prepared list of integers.",
+          "output": "The requested integer.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "int subtractBoundaryOffsets(vector<int> values) {\n    return values[1]-values[0];\n}"
+        },
+        {
+          "id": "find-five-range-boundaries",
+          "name": "findFiveRangeBoundaries",
+          "description": "Return the offsets of the first value at least 5 and the first value above 5.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> findFiveRangeBoundaries(vector<int> values) {\n    auto low=lower_bound(values.begin(),values.end(),5);\n    auto high=upper_bound(low,values.end(),5);\n    return {static_cast<int>(low-values.begin()),static_cast<int>(high-values.begin())};\n}"
+        },
+        {
+          "id": "find-five-lower-boundary-twice",
+          "name": "findFiveLowerBoundaryTwice",
+          "description": "Return the first value-at-least-5 boundary twice.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> findFiveLowerBoundaryTwice(vector<int> values) {\n    int i=static_cast<int>(lower_bound(values.begin(),values.end(),5)-values.begin());\n    return {i,i};\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "find-five-range-boundaries",
+          "subtract-boundary-offsets"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "find-five-lower-boundary-twice",
+            "subtract-boundary-offsets"
+          ],
+          "message": "The right boundary must skip the whole run of 5s.",
+          "input": "[1, 5, 5, 8]",
+          "actual": "0",
+          "expected": "2"
+        }
+      ],
+      "explanation": "The run of 5s starts at lower bound and ends immediately before upper bound."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "count-ascii-digits",
+      "version": 1,
+      "title": "Digits in a Ticket",
+      "topic": "Strings",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "A ticket code can mix letters, digits, and punctuation. Count the ASCII digits 0 through 9.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 ASCII characters. The string may be empty.",
+      "input": "\"R-20b!\"",
+      "output": "2",
+      "examples": [
+        {
+          "input": "\"R-20b!\"",
+          "output": "2",
+          "explanation": "Only 2 and 0 are digits."
+        },
+        {
+          "input": "\"\"",
+          "output": "0",
+          "explanation": "The ticket has no characters."
+        },
+        {
+          "input": "\"000\"",
+          "output": "3",
+          "explanation": "Each zero is a digit."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "keep-non-digits",
+          "name": "keepNonDigits",
+          "description": "Keep every character except ASCII digits.",
+          "input": "An ASCII string.",
+          "output": "The prepared ASCII string.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "string keepNonDigits(string values) {\n    std::erase_if(values, [](char c) { return c >= '0' && c <= '9'; });\n    return values;\n}"
+        },
+        {
+          "id": "count-prepared-characters",
+          "name": "countPreparedCharacters",
+          "description": "Count every character in the prepared string.",
+          "input": "The prepared ASCII string.",
+          "output": "An integer count.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int countPreparedCharacters(string values) {\n    return static_cast<int>(values.size());\n}"
+        },
+        {
+          "id": "keep-ascii-digits",
+          "name": "keepAsciiDigits",
+          "description": "Keep characters from 0 through 9.",
+          "input": "An ASCII string.",
+          "output": "The prepared ASCII string.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "string keepAsciiDigits(string values) {\n    std::erase_if(values, [](char c) { return c < '0' || c > '9'; });\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "keep-ascii-digits",
+          "count-prepared-characters"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "keep-non-digits",
+            "count-prepared-characters"
+          ],
+          "message": "Letters and punctuation do not count.",
+          "input": "\"R-20b!\"",
+          "actual": "4",
+          "expected": "2"
+        }
+      ],
+      "explanation": "Filter to the inclusive ASCII digit range and count the characters."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "remove-spaces-only",
+      "version": 1,
+      "title": "Spaces in a Label",
+      "topic": "Strings",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "Return the length of the label after removing space characters. Keep punctuation, letters, and digits.\n\nUse one preparation block, then one result block.",
+      "constraints": "The string contains printable ASCII characters, including spaces.",
+      "input": "\"A - 7\"",
+      "output": "3",
+      "examples": [
+        {
+          "input": "\"A - 7\"",
+          "output": "3",
+          "explanation": "Removing both spaces leaves A-7."
+        },
+        {
+          "input": "\"   \"",
+          "output": "0",
+          "explanation": "All three characters are spaces."
+        },
+        {
+          "input": "\"B.2\"",
+          "output": "3",
+          "explanation": "Punctuation and digits stay."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "remove-label-spaces-and-dashes",
+          "name": "removeLabelSpacesAndDashes",
+          "description": "Remove literal spaces and hyphens.",
+          "input": "An ASCII string.",
+          "output": "The prepared ASCII string.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "string removeLabelSpacesAndDashes(string values) {\n    std::erase_if(values, [](char c) { return c == ' ' || c == '-'; });\n    return values;\n}"
+        },
+        {
+          "id": "count-prepared-characters",
+          "name": "countPreparedCharacters",
+          "description": "Count every character in the prepared string.",
+          "input": "The prepared ASCII string.",
+          "output": "An integer count.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int countPreparedCharacters(string values) {\n    return static_cast<int>(values.size());\n}"
+        },
+        {
+          "id": "remove-label-spaces",
+          "name": "removeLabelSpaces",
+          "description": "Remove literal space characters only.",
+          "input": "An ASCII string.",
+          "output": "The prepared ASCII string.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "string removeLabelSpaces(string values) {\n    std::erase_if(values, [](char c) { return c == ' '; });\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "remove-label-spaces",
+          "count-prepared-characters"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "remove-label-spaces-and-dashes",
+            "count-prepared-characters"
+          ],
+          "message": "A hyphen is punctuation and must remain.",
+          "input": "\"A - 7\"",
+          "actual": "2",
+          "expected": "3"
+        }
+      ],
+      "explanation": "Discard spaces only, then count the remaining characters."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "casefold-signal",
+      "version": 1,
+      "title": "Signal Letters",
+      "topic": "Strings",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "Count the number of times the letter a appears in a signal. Uppercase A and lowercase a both count.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 ASCII characters. The string may be empty.",
+      "input": "\"aA-ba\"",
+      "output": "3",
+      "examples": [
+        {
+          "input": "\"aA-ba\"",
+          "output": "3",
+          "explanation": "Two lowercase a characters and one uppercase A count."
+        },
+        {
+          "input": "\"\"",
+          "output": "0",
+          "explanation": "There are no letters."
+        },
+        {
+          "input": "\"B7Z\"",
+          "output": "0",
+          "explanation": "The string contains neither a nor A."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "keep-lowercase-a-only",
+          "name": "keepLowercaseAOnly",
+          "description": "Keep lowercase a only.",
+          "input": "An ASCII string.",
+          "output": "The prepared ASCII string.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "string keepLowercaseAOnly(string values) {\n    std::erase_if(values, [](char c) { return c != 'a'; });\n    return values;\n}"
+        },
+        {
+          "id": "count-prepared-characters",
+          "name": "countPreparedCharacters",
+          "description": "Count every character in the prepared string.",
+          "input": "The prepared ASCII string.",
+          "output": "An integer count.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int countPreparedCharacters(string values) {\n    return static_cast<int>(values.size());\n}"
+        },
+        {
+          "id": "keep-upper-and-lower-a",
+          "name": "keepUpperAndLowerA",
+          "description": "Keep both uppercase A and lowercase a.",
+          "input": "An ASCII string.",
+          "output": "The prepared ASCII string.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "string keepUpperAndLowerA(string values) {\n    std::erase_if(values, [](char c) { return c != 'a' && c != 'A'; });\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "keep-upper-and-lower-a",
+          "count-prepared-characters"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "keep-lowercase-a-only",
+            "count-prepared-characters"
+          ],
+          "message": "Uppercase A counts as well.",
+          "input": "\"aA-ba\"",
+          "actual": "2",
+          "expected": "3"
+        }
+      ],
+      "explanation": "Keep either form of the target letter and count the matching entries."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "compress-key-runs",
+      "version": 1,
+      "title": "Held Keys",
+      "topic": "Strings",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "A key log contains repeats when a key is held. Replace each maximal run of identical adjacent characters with one copy, then return the number of characters left.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 lowercase English letters.",
+      "input": "\"aaabbba\"",
+      "output": "3",
+      "examples": [
+        {
+          "input": "\"aaabbba\"",
+          "output": "3",
+          "explanation": "The runs are aaa, bbb, and a."
+        },
+        {
+          "input": "\"\"",
+          "output": "0",
+          "explanation": "The empty log has no runs."
+        },
+        {
+          "input": "\"aba\"",
+          "output": "3",
+          "explanation": "A different key separates the two a runs."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "keep-first-appearance-of-each-key",
+          "name": "keepFirstAppearanceOfEachKey",
+          "description": "Keep only the first appearance of each letter.",
+          "input": "An ASCII string.",
+          "output": "The prepared ASCII string.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "string keepFirstAppearanceOfEachKey(string values) {\n    unordered_set<char> seen;\n    std::erase_if(values,[&](char c){return !seen.insert(c).second;});\n    return values;\n}"
+        },
+        {
+          "id": "compress-adjacent-key-runs",
+          "name": "compressAdjacentKeyRuns",
+          "description": "Keep one character per consecutive run.",
+          "input": "An ASCII string.",
+          "output": "The prepared ASCII string.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "string compressAdjacentKeyRuns(string values) {\n    values.erase(unique(values.begin(),values.end()),values.end());\n    return values;\n}"
+        },
+        {
+          "id": "count-prepared-characters",
+          "name": "countPreparedCharacters",
+          "description": "Count every character in the prepared string.",
+          "input": "The prepared ASCII string.",
+          "output": "An integer count.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int countPreparedCharacters(string values) {\n    return static_cast<int>(values.size());\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "compress-adjacent-key-runs",
+          "count-prepared-characters"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "keep-first-appearance-of-each-key",
+            "count-prepared-characters"
+          ],
+          "message": "The final a starts a new run after b.",
+          "input": "\"aaabbba\"",
+          "actual": "2",
+          "expected": "3"
+        }
+      ],
+      "explanation": "Collapse adjacent duplicates and keep any repeat that starts its own run."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "bit-zero-tags",
+      "version": 1,
+      "title": "Odd Flags",
+      "topic": "Bit manipulation",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "A flag value is an unsigned integer. Count how many values have the least significant bit set to 1.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 integers between 0 and 100. The list may be empty.",
+      "input": "[3, 4, 5, 8]",
+      "output": "2",
+      "examples": [
+        {
+          "input": "[3, 4, 5, 8]",
+          "output": "2",
+          "explanation": "3 and 5 end in binary 1."
+        },
+        {
+          "input": "[0]",
+          "output": "0",
+          "explanation": "Zero has no set bits."
+        },
+        {
+          "input": "[1, 1]",
+          "output": "2",
+          "explanation": "Each occurrence of 1 counts."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "count-prepared-items",
+          "name": "countPreparedItems",
+          "description": "Count the items passed in.",
+          "input": "The prepared list of integers.",
+          "output": "The requested integer.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int countPreparedItems(vector<int> values) {\n    return static_cast<int>(values.size());\n}"
+        },
+        {
+          "id": "keep-flags-with-bit-one-set",
+          "name": "keepFlagsWithBitOneSet",
+          "description": "Keep values whose bit of weight 2 is set.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> keepFlagsWithBitOneSet(vector<int> values) {\n    std::erase_if(values, [](int x) { return (x & 2) == 0; });\n    return values;\n}"
+        },
+        {
+          "id": "keep-flags-with-bit-zero-set",
+          "name": "keepFlagsWithBitZeroSet",
+          "description": "Keep values whose bit of weight 1 is set.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> keepFlagsWithBitZeroSet(vector<int> values) {\n    std::erase_if(values, [](int x) { return (x & 1) == 0; });\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "keep-flags-with-bit-zero-set",
+          "count-prepared-items"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "keep-flags-with-bit-one-set",
+            "count-prepared-items"
+          ],
+          "message": "Bit weight 1 is different from bit weight 2.",
+          "input": "[3, 4, 5, 8]",
+          "actual": "1",
+          "expected": "2"
+        }
+      ],
+      "explanation": "Test the mask 1 to inspect the least significant bit."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "set-bit-total",
+      "version": 1,
+      "title": "Set Bit Total",
+      "topic": "Bit manipulation",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "Add up the number of 1 bits in the binary representation of each value. Leading zeros do not contribute.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 integers between 0 and 100. The list may be empty.",
+      "input": "[3, 4, 7]",
+      "output": "6",
+      "examples": [
+        {
+          "input": "[3, 4, 7]",
+          "output": "6",
+          "explanation": "Binary 11, 100, and 111 have 2, 1, and 3 set bits."
+        },
+        {
+          "input": "[0]",
+          "output": "0",
+          "explanation": "Zero has no set bits."
+        },
+        {
+          "input": "[8, 1]",
+          "output": "2",
+          "explanation": "Each power of two contributes a single bit."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "count-ones-for-each-value",
+          "name": "countOnesForEachValue",
+          "description": "Replace each value by the number of its set bits.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> countOnesForEachValue(vector<int> values) {\n    for (int& x : values) x = std::popcount(static_cast<unsigned>(x));\n    return values;\n}"
+        },
+        {
+          "id": "sum-prepared-values",
+          "name": "sumPreparedValues",
+          "description": "Add the prepared numbers.",
+          "input": "The prepared list of integers.",
+          "output": "The requested integer.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int sumPreparedValues(vector<int> values) {\n    return std::accumulate(values.begin(), values.end(), 0);\n}"
+        },
+        {
+          "id": "read-low-bit-for-each-value",
+          "name": "readLowBitForEachValue",
+          "description": "Replace each value by the value of its least significant bit.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> readLowBitForEachValue(vector<int> values) {\n    for (int& x : values) x = (x & 1);\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "count-ones-for-each-value",
+          "sum-prepared-values"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "read-low-bit-for-each-value",
+            "sum-prepared-values"
+          ],
+          "message": "The lowest bit misses all higher set bits.",
+          "input": "[3, 4, 7]",
+          "actual": "2",
+          "expected": "6"
+        }
+      ],
+      "explanation": "Compute popcount for each value and add the counts."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "common-packet-divisor",
+      "version": 1,
+      "title": "Packet Divisor",
+      "topic": "Number theory",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "Find the greatest positive integer that divides all packet sizes without a remainder.\n\nUse one preparation block, then one result block.",
+      "constraints": "There are between 1 and 100 packet sizes. Each size is a positive integer up to 100.",
+      "input": "[12, 18, 24]",
+      "output": "6",
+      "examples": [
+        {
+          "input": "[12, 18, 24]",
+          "output": "6",
+          "explanation": "6 divides all three sizes and no larger shared divisor exists."
+        },
+        {
+          "input": "[9]",
+          "output": "9",
+          "explanation": "A single size divides itself."
+        },
+        {
+          "input": "[9, 25]",
+          "output": "1",
+          "explanation": "Only 1 divides both sizes."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "collect-running-smallest-packet",
+          "name": "collectRunningSmallestPacket",
+          "description": "Record the smallest packet size in each nonempty prefix.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> collectRunningSmallestPacket(vector<int> values) {\n    int smallest=values.front();\n    for(int& x : values){smallest=min(smallest,x); x=smallest;}\n    return values;\n}"
+        },
+        {
+          "id": "read-final-packet-aggregate",
+          "name": "readFinalPacketAggregate",
+          "description": "Read the aggregate for the entire list.",
+          "input": "The prepared list of integers.",
+          "output": "The requested integer.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "int readFinalPacketAggregate(vector<int> values) {\n    return values.back();\n}"
+        },
+        {
+          "id": "collect-running-packet-gcds",
+          "name": "collectRunningPacketGcds",
+          "description": "Record the greatest common divisor of each nonempty prefix.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> collectRunningPacketGcds(vector<int> values) {\n    int g = 0;\n    for (int& x : values) { g=std::gcd(g,x); x=g; }\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "collect-running-packet-gcds",
+          "read-final-packet-aggregate"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "collect-running-smallest-packet",
+            "read-final-packet-aggregate"
+          ],
+          "message": "The smallest packet size, 12, does not divide 18.",
+          "input": "[12, 18, 24]",
+          "actual": "12",
+          "expected": "6"
+        }
+      ],
+      "explanation": "Fold with gcd. A divisor of the prefix and the next element divides the extended prefix."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "included-ledger-prefix",
+      "version": 1,
+      "title": "First Three Entries",
+      "topic": "Prefix sums",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "Return the sum of the first three ledger entries. If the ledger has fewer than three entries, include every entry available.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 integers, each between -100 and 100. The list may be empty.",
+      "input": "[1, 2, 5, 9]",
+      "output": "8",
+      "examples": [
+        {
+          "input": "[1, 2, 5, 9]",
+          "output": "8",
+          "explanation": "Only the first three numbers are added."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "No entries are available."
+        },
+        {
+          "input": "[-1, 4]",
+          "output": "3",
+          "explanation": "Both available entries are included."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "sum-prepared-values",
+          "name": "sumPreparedValues",
+          "description": "Add the prepared numbers.",
+          "input": "The prepared list of integers.",
+          "output": "The requested integer.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int sumPreparedValues(vector<int> values) {\n    return std::accumulate(values.begin(), values.end(), 0);\n}"
+        },
+        {
+          "id": "keep-up-to-last-three-entries",
+          "name": "keepUpToLastThreeEntries",
+          "description": "Keep the suffix of length at most three.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> keepUpToLastThreeEntries(vector<int> values) {\n    if(values.size()>3) values.erase(values.begin(),values.end()-3);\n    return values;\n}"
+        },
+        {
+          "id": "keep-up-to-first-three-entries",
+          "name": "keepUpToFirstThreeEntries",
+          "description": "Keep the prefix of length at most three.",
+          "input": "A list of integers.",
+          "output": "The prepared list of integers.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> keepUpToFirstThreeEntries(vector<int> values) {\n    values.resize(min(values.size(),size_t{3}));\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "keep-up-to-first-three-entries",
+          "sum-prepared-values"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "keep-up-to-last-three-entries",
+            "sum-prepared-values"
+          ],
+          "message": "The final entry 9 lies outside the first three entries.",
+          "input": "[1, 2, 5, 9]",
+          "actual": "16",
+          "expected": "8"
+        }
+      ],
+      "explanation": "Use the first min(n, 3) entries and sum them."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "erase-with-backspace",
+      "version": 1,
+      "title": "Backspace Log",
+      "topic": "Stacks",
+      "difficulty": "Easy",
+      "type": "BUILD",
+      "statement": "Letters in a key log are appended to the text. A # erases the most recently typed letter still on screen, if one exists. Return the final text.\n\nUse one preparation block, then one result block.",
+      "constraints": "The log contains at most 100 lowercase English letters and # characters.",
+      "input": "\"ab#c\"",
+      "output": "\"ac\"",
+      "examples": [
+        {
+          "input": "\"ab#c\"",
+          "output": "\"ac\"",
+          "explanation": "The # removes b; c is appended."
+        },
+        {
+          "input": "\"##a\"",
+          "output": "\"a\"",
+          "explanation": "Backspaces on an empty screen do nothing."
+        },
+        {
+          "input": "\"a##b\"",
+          "output": "\"b\"",
+          "explanation": "The first # erases a, and the next # has no effect."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "apply-backspaces-to-text",
+          "name": "applyBackspacesToText",
+          "description": "Use the end of the current text as the top of a stack.",
+          "input": "An ASCII string.",
+          "output": "The prepared ASCII string.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "string applyBackspacesToText(string values) {\n    string text;\n    for(char key : values) {\n        if(key!='#') text.push_back(key);\n        else if(!text.empty()) text.pop_back();\n    }\n    return text;\n}"
+        },
+        {
+          "id": "read-final-typed-text",
+          "name": "readFinalTypedText",
+          "description": "Return the resulting text in its stored order.",
+          "input": "The prepared ASCII string.",
+          "output": "The resulting string.",
+          "note": "The order of surviving characters is preserved.",
+          "code": "string readFinalTypedText(string values) {\n    return values;\n}"
+        },
+        {
+          "id": "discard-backspace-markers",
+          "name": "discardBackspaceMarkers",
+          "description": "Remove the # markers and keep all letters.",
+          "input": "An ASCII string.",
+          "output": "The prepared ASCII string.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "string discardBackspaceMarkers(string values) {\n    std::erase_if(values, [](char c) { return c == '#'; });\n    return values;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "apply-backspaces-to-text",
+          "read-final-typed-text"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "discard-backspace-markers",
+            "read-final-typed-text"
+          ],
+          "message": "An erasure must remove the previous letter, not just the marker.",
+          "input": "\"ab#c\"",
+          "actual": "\"abc\"",
+          "expected": "\"ac\""
+        }
+      ],
+      "explanation": "Process the log left to right and pop the latest surviving letter on each backspace."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "average-even-claim",
+      "version": 1,
+      "title": "Even Average Claim",
+      "topic": "Number theory",
+      "difficulty": "Easy",
+      "type": "PROVE_OR_BREAK",
+      "statement": "The arithmetic mean of two numbers is their sum divided by two. Judge the claim for every allowed pair.",
+      "constraints": "Both numbers are even integers from -100 through 100.",
+      "claim": "The arithmetic mean of two even integers is always even.",
+      "input": "[2, 6]",
+      "output": "4",
+      "examples": [
+        {
+          "input": "[2, 6]",
+          "output": "4",
+          "explanation": "The average is 8 divided by 2."
+        },
+        {
+          "input": "[0, 0]",
+          "output": "0",
+          "explanation": "The average of two zeros is zero."
+        },
+        {
+          "input": "[2, 4]",
+          "output": "3",
+          "explanation": "The average is 6 divided by 2."
+        }
+      ],
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "The claim always holds."
+        },
+        {
+          "id": "break",
+          "text": "The claim can fail."
+        }
+      ],
+      "evidence": [
+        {
+          "id": "case-e2b011b568",
+          "text": "The sum is even, so dividing by two preserves evenness."
+        },
+        {
+          "id": "case-e8c7c11736",
+          "text": "2 and 4 are even, but their mean is 3."
+        },
+        {
+          "id": "case-73b9ab97a2",
+          "text": "2 and 6 have mean 4, so the mean is always even."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "break",
+          "evidenceId": "case-e8c7c11736"
+        }
+      ],
+      "wrong": [],
+      "explanation": "The pair 2 and 4 has odd mean 3. An even number divided by two can become odd."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "xor-identical-pairs",
+      "version": 1,
+      "title": "Twin Flags",
+      "topic": "Bit manipulation",
+      "difficulty": "Easy",
+      "type": "PROVE_OR_BREAK",
+      "statement": "XOR compares two binary numbers bit by bit. Equal bits produce 0 and different bits produce 1.",
+      "constraints": "Both inputs in the claim are the same nonnegative integer.",
+      "claim": "A number XOR itself is always zero.",
+      "input": "[3, 3]",
+      "output": "0",
+      "examples": [
+        {
+          "input": "[3, 3]",
+          "output": "0",
+          "explanation": "Both operands are binary 11."
+        },
+        {
+          "input": "[0, 0]",
+          "output": "0",
+          "explanation": "The compared zero bits match."
+        },
+        {
+          "input": "[8, 8]",
+          "output": "0",
+          "explanation": "Even the highest set bit is compared with another 1."
+        }
+      ],
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "The claim always holds."
+        },
+        {
+          "id": "break",
+          "text": "The claim can fail."
+        }
+      ],
+      "evidence": [
+        {
+          "id": "case-81a134dc66",
+          "text": "Set bits in the inputs always become set bits in the output."
+        },
+        {
+          "id": "case-abb412c767",
+          "text": "It holds for 0, so it must hold for all numbers."
+        },
+        {
+          "id": "case-b7d345ce45",
+          "text": "At every bit position the two input bits match, so every output bit is zero."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "prove",
+          "evidenceId": "case-b7d345ce45"
+        }
+      ],
+      "wrong": [],
+      "explanation": "All pairs of corresponding bits are equal, so each result bit is zero."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "same-sum-lists",
+      "version": 1,
+      "title": "Equal Totals Claim",
+      "topic": "Arrays",
+      "difficulty": "Easy",
+      "type": "PROVE_OR_BREAK",
+      "statement": "Two lists can have the same total. Judge whether that forces them to contain the same values with the same frequencies.",
+      "constraints": "Each list has exactly two nonnegative integers, and order does not matter. The sample output is 1 if the multisets match and 0 otherwise.",
+      "claim": "Two lists with equal sums contain the same multiset of values.",
+      "input": "[[1, 4], [4, 1]]",
+      "output": "1",
+      "examples": [
+        {
+          "input": "[[1, 4], [4, 1]]",
+          "output": "1",
+          "explanation": "These multisets match despite the order."
+        },
+        {
+          "input": "[[0, 0], [0, 0]]",
+          "output": "1",
+          "explanation": "Both lists contain two zeros."
+        },
+        {
+          "input": "[[1, 3], [2, 2]]",
+          "output": "0",
+          "explanation": "Both sum to 4 but their values differ."
+        }
+      ],
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "The claim always holds."
+        },
+        {
+          "id": "break",
+          "text": "The claim can fail."
+        }
+      ],
+      "evidence": [
+        {
+          "id": "case-a2bc36a994",
+          "text": "Equal length and equal sum fix each value individually."
+        },
+        {
+          "id": "case-0efa147b78",
+          "text": "[1, 3] and [2, 2] both sum to 4 but contain different values."
+        },
+        {
+          "id": "case-938960d22c",
+          "text": "[1, 4] and [4, 1] have different orders, so their multisets differ."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "break",
+          "evidenceId": "case-0efa147b78"
+        }
+      ],
+      "wrong": [],
+      "explanation": "A sum loses information about individual values. This example uses 1 for equal multisets and 0 for unequal ones."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "last-index-claim",
+      "version": 1,
+      "title": "Last Index Claim",
+      "topic": "Edge cases",
+      "difficulty": "Easy",
+      "type": "PROVE_OR_BREAK",
+      "statement": "A list has length n and uses zero-based indices. Decide whether the proposed index is valid and points to the final element.",
+      "constraints": "The list is nonempty. Sample outputs show the actual final index.",
+      "claim": "The last element is at index n.",
+      "input": "3",
+      "output": "2",
+      "examples": [
+        {
+          "input": "3",
+          "output": "2",
+          "explanation": "Valid indices are 0, 1, and 2."
+        },
+        {
+          "input": "1",
+          "output": "0",
+          "explanation": "A single element has index 0."
+        },
+        {
+          "input": "5",
+          "output": "4",
+          "explanation": "Five positions cover indices 0 through 4."
+        }
+      ],
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "The claim always holds."
+        },
+        {
+          "id": "break",
+          "text": "The claim can fail."
+        }
+      ],
+      "evidence": [
+        {
+          "id": "case-ae4743ccaa",
+          "text": "There are n items, so there must be an item at index n."
+        },
+        {
+          "id": "case-b8979dabde",
+          "text": "Index 0 belongs only to empty lists."
+        },
+        {
+          "id": "case-fbaaf856c8",
+          "text": "A one-element list ends at index 0 even though n is 1."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "break",
+          "evidenceId": "case-fbaaf856c8"
+        }
+      ],
+      "wrong": [],
+      "explanation": "The valid index range is 0 through n - 1 inclusive."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "sorting-keeps-sum",
+      "version": 1,
+      "title": "Sorting and Totals",
+      "topic": "Sorting",
+      "difficulty": "Easy",
+      "type": "PROVE_OR_BREAK",
+      "statement": "Sort an integer list into nondecreasing order. Judge what sorting can do to the sum.",
+      "constraints": "The list may be empty and may contain repeats or negative values.",
+      "claim": "Sorting the list leaves its sum unchanged.",
+      "input": "[3, -2, 1]",
+      "output": "2",
+      "examples": [
+        {
+          "input": "[3, -2, 1]",
+          "output": "2",
+          "explanation": "The sorted order [-2, 1, 3] still sums to 2."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "An empty list has sum zero in either order."
+        },
+        {
+          "input": "[4, 4, -1]",
+          "output": "7",
+          "explanation": "Both occurrences of 4 remain."
+        }
+      ],
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "The claim always holds."
+        },
+        {
+          "id": "break",
+          "text": "The claim can fail."
+        }
+      ],
+      "evidence": [
+        {
+          "id": "case-070bbd061a",
+          "text": "Sorting rearranges the same occurrences, and addition does not depend on their order."
+        },
+        {
+          "id": "case-cd0709f3b5",
+          "text": "Sorting drops every negative value."
+        },
+        {
+          "id": "case-040a9948e5",
+          "text": "Sorting keeps only one occurrence of each value."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "prove",
+          "evidenceId": "case-070bbd061a"
+        }
+      ],
+      "wrong": [],
+      "explanation": "Sorting changes positions only. It preserves every occurrence and therefore preserves the sum."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "queue-front-claim",
+      "version": 1,
+      "title": "Queue Front Claim",
+      "topic": "Queues",
+      "difficulty": "Easy",
+      "type": "PROVE_OR_BREAK",
+      "statement": "A first-in, first-out queue adds an arriving item at the back and removes the item at the front.",
+      "constraints": "Each removal is from a nonempty queue. Lists show insertion order and the sample output is the first item removed.",
+      "claim": "The first removal returns the most recently added item.",
+      "input": "[4, 7, 2]",
+      "output": "4",
+      "examples": [
+        {
+          "input": "[4, 7, 2]",
+          "output": "4",
+          "explanation": "4 has waited longest."
+        },
+        {
+          "input": "[9]",
+          "output": "9",
+          "explanation": "The sole item is both first and last."
+        },
+        {
+          "input": "[5, 1]",
+          "output": "5",
+          "explanation": "5 arrived before 1."
+        }
+      ],
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "The claim always holds."
+        },
+        {
+          "id": "break",
+          "text": "The claim can fail."
+        }
+      ],
+      "evidence": [
+        {
+          "id": "case-c9f352d352",
+          "text": "Enqueue 5 and then 1. The first removal gives 5."
+        },
+        {
+          "id": "case-552b50a9f2",
+          "text": "A one-element queue returns its most recent item, proving the claim generally."
+        },
+        {
+          "id": "case-938e5131a9",
+          "text": "The largest value exits first."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "break",
+          "evidenceId": "case-c9f352d352"
+        }
+      ],
+      "wrong": [],
+      "explanation": "FIFO removes the earliest surviving arrival. The claim describes a stack instead."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "stack-peek-claim",
+      "version": 1,
+      "title": "Stack Peek Claim",
+      "topic": "Stacks",
+      "difficulty": "Easy",
+      "type": "PROVE_OR_BREAK",
+      "statement": "A stack pushes and pops at the top. Peeking reads the top item without removing it.",
+      "constraints": "The listed values are pushed in order. The stack is nonempty and nothing changes between peeks.",
+      "claim": "Two consecutive peeks return the same item.",
+      "input": "[3, 7]",
+      "output": "[7, 7]",
+      "examples": [
+        {
+          "input": "[3, 7]",
+          "output": "[7, 7]",
+          "explanation": "The top stays 7 after the first peek."
+        },
+        {
+          "input": "[1]",
+          "output": "[1, 1]",
+          "explanation": "The only item stays present."
+        },
+        {
+          "input": "[0, 2, 0]",
+          "output": "[0, 0]",
+          "explanation": "A top value of zero is still an item."
+        }
+      ],
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "The claim always holds."
+        },
+        {
+          "id": "break",
+          "text": "The claim can fail."
+        }
+      ],
+      "evidence": [
+        {
+          "id": "case-be9f7b07dd",
+          "text": "Each peek removes one item from the top."
+        },
+        {
+          "id": "case-48891c3740",
+          "text": "Peeking returns the earliest push."
+        },
+        {
+          "id": "case-7261e50053",
+          "text": "Peeking does not change the stack, so the same top item is read twice."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "prove",
+          "evidenceId": "case-7261e50053"
+        }
+      ],
+      "wrong": [],
+      "explanation": "Both peeks see the same state because neither operation modifies the stack."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "alphabet-length-claim",
+      "version": 1,
+      "title": "Same Length, Same Letters?",
+      "topic": "Strings",
+      "difficulty": "Easy",
+      "type": "PROVE_OR_BREAK",
+      "statement": "Two words are anagrams when they contain the same letters with the same frequencies, in any order.",
+      "constraints": "Both words contain lowercase English letters. Example output 1 means anagrams and 0 means different frequencies.",
+      "claim": "Two words with the same length and set of distinct letters are always anagrams.",
+      "input": "[\"aab\", \"baa\"]",
+      "output": "1",
+      "examples": [
+        {
+          "input": "[\"aab\", \"baa\"]",
+          "output": "1",
+          "explanation": "Both contain two a and one b."
+        },
+        {
+          "input": "[\"\", \"\"]",
+          "output": "1",
+          "explanation": "Both empty words have all frequencies zero."
+        },
+        {
+          "input": "[\"aab\", \"abb\"]",
+          "output": "0",
+          "explanation": "The length and distinct letters match, but the counts differ."
+        }
+      ],
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "The claim always holds."
+        },
+        {
+          "id": "break",
+          "text": "The claim can fail."
+        }
+      ],
+      "evidence": [
+        {
+          "id": "case-10c5f34c84",
+          "text": "aab and abb both use a and b but have different letter counts."
+        },
+        {
+          "id": "case-1be0c2b38c",
+          "text": "Equal length means every letter appears equally often in both."
+        },
+        {
+          "id": "case-64920a49ce",
+          "text": "aab and baa are different orders, so they cannot be anagrams."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "break",
+          "evidenceId": "case-10c5f34c84"
+        }
+      ],
+      "wrong": [],
+      "explanation": "A set drops multiplicity. Count how often each letter appears to check anagrams."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "neighbor-symmetry",
+      "version": 1,
+      "title": "Roads Both Ways",
+      "topic": "Graphs",
+      "difficulty": "Easy",
+      "type": "PROVE_OR_BREAK",
+      "statement": "An undirected graph records roads that can be traveled in both directions. Each edge is listed once as a pair of endpoint labels.",
+      "constraints": "There are no self-loops. An example input lists edges followed by one ordered pair to query. Output 1 means adjacent and 0 means not adjacent.",
+      "claim": "If u is adjacent to v, then v is adjacent to u.",
+      "input": "[[[1, 2], [2, 3]], [2, 1]]",
+      "output": "1",
+      "examples": [
+        {
+          "input": "[[[1, 2], [2, 3]], [2, 1]]",
+          "output": "1",
+          "explanation": "The listed edge [1, 2] also allows travel from 2 to 1."
+        },
+        {
+          "input": "[[], [1, 2]]",
+          "output": "0",
+          "explanation": "There are no edges."
+        },
+        {
+          "input": "[[[2, 3]], [1, 3]]",
+          "output": "0",
+          "explanation": "No listed edge joins 1 with 3."
+        }
+      ],
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "The claim always holds."
+        },
+        {
+          "id": "break",
+          "text": "The claim can fail."
+        }
+      ],
+      "evidence": [
+        {
+          "id": "case-4ec2b73d9d",
+          "text": "An undirected edge joins its endpoints in both directions."
+        },
+        {
+          "id": "case-94ea30c78d",
+          "text": "Adjacency can travel through any number of intermediate vertices."
+        },
+        {
+          "id": "case-1439338042",
+          "text": "Each listed edge goes only from its first label to its second."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "prove",
+          "evidenceId": "case-4ec2b73d9d"
+        }
+      ],
+      "wrong": [],
+      "explanation": "The order used to store an undirected edge does not change which endpoints it joins."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "prefix-zero-claim",
+      "version": 1,
+      "title": "Empty Prefix Claim",
+      "topic": "Prefix sums",
+      "difficulty": "Easy",
+      "type": "PROVE_OR_BREAK",
+      "statement": "Define P[k] as the sum of the first k elements. P[0] is the sum before any elements are included.",
+      "constraints": "The input is an integer list. Sample outputs show all prefix sums, including P[0].",
+      "claim": "P[0] is zero for every list.",
+      "input": "[3, -1]",
+      "output": "[0, 3, 2]",
+      "examples": [
+        {
+          "input": "[3, -1]",
+          "output": "[0, 3, 2]",
+          "explanation": "The empty prefix contributes zero before the sum grows."
+        },
+        {
+          "input": "[]",
+          "output": "[0]",
+          "explanation": "Only the empty prefix exists."
+        },
+        {
+          "input": "[-5]",
+          "output": "[0, -5]",
+          "explanation": "The negative number belongs to P[1]."
+        }
+      ],
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "The claim always holds."
+        },
+        {
+          "id": "break",
+          "text": "The claim can fail."
+        }
+      ],
+      "evidence": [
+        {
+          "id": "case-4439749cfb",
+          "text": "P[0] equals the sum of the entire input."
+        },
+        {
+          "id": "case-249b8588be",
+          "text": "P[0] adds no elements and the sum of an empty list is zero."
+        },
+        {
+          "id": "case-60fb72e2c5",
+          "text": "P[0] is the first element because the list is indexed from zero."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "prove",
+          "evidenceId": "case-249b8588be"
+        }
+      ],
+      "wrong": [],
+      "explanation": "P[0] counts zero elements. It has the additive identity, which is 0."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "unique-badge-window",
+      "version": 1,
+      "title": "Badge Streak",
+      "topic": "Sliding window",
+      "difficulty": "Medium",
+      "type": "BUILD",
+      "statement": "Find the longest contiguous stretch of badge scans in which every badge ID is different. Scans must stay in their original order.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 badge scans, with IDs between 0 and 100. An empty log has answer 0.",
+      "input": "[1, 2, 1, 3, 4]",
+      "output": "4",
+      "examples": [
+        {
+          "input": "[1, 2, 1, 3, 4]",
+          "output": "4",
+          "explanation": "The stretch [2, 1, 3, 4] contains four different badges."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "An empty log has no stretch."
+        },
+        {
+          "input": "[5, 5, 5]",
+          "output": "1",
+          "explanation": "A second 5 would repeat the badge."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "read-largest-candidate",
+          "name": "readLargestCandidate",
+          "description": "Return the largest candidate, or zero if none exist.",
+          "input": "One candidate stretch length per right endpoint.",
+          "output": "The requested integer.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "int readLargestCandidate(vector<int> values) {\n    return values.empty() ? 0 : *max_element(values.begin(),values.end());\n}"
+        },
+        {
+          "id": "restart-on-repeated-badge",
+          "name": "restartOnRepeatedBadge",
+          "description": "Start a new stretch at the current scan whenever its badge already appears in the stretch.",
+          "input": "A list of integers.",
+          "output": "One candidate stretch length per right endpoint.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> restartOnRepeatedBadge(vector<int> values) {\n    unordered_set<int> seen;\n    vector<int> lengths;\n    for(int badge : values){\n        if(seen.contains(badge)) seen.clear();\n        seen.insert(badge);\n        lengths.push_back(static_cast<int>(seen.size()));\n    }\n    return lengths;\n}"
+        },
+        {
+          "id": "shrink-to-remove-repeated-badge",
+          "name": "shrinkToRemoveRepeatedBadge",
+          "description": "Move the left boundary past the earlier copy when the new badge repeats inside the window.",
+          "input": "A list of integers.",
+          "output": "One candidate stretch length per right endpoint.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> shrinkToRemoveRepeatedBadge(vector<int> values) {\n    unordered_map<int,size_t> last;\n    vector<int> lengths;\n    size_t left=0;\n    for(size_t right=0;right<values.size();++right){\n        if(last.contains(values[right])) left=max(left,last[values[right]]+1);\n        last[values[right]]=right;\n        lengths.push_back(static_cast<int>(right-left+1));\n    }\n    return lengths;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "shrink-to-remove-repeated-badge",
+          "read-largest-candidate"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "restart-on-repeated-badge",
+            "read-largest-candidate"
+          ],
+          "message": "Restarting at the second 1 throws away 2, which can stay in the winning window.",
+          "input": "[1, 2, 1, 3, 4]",
+          "actual": "3",
+          "expected": "4"
+        }
+      ],
+      "explanation": "Keep the earlier part of the window whenever possible. Move the left end just past the last duplicate, then take the largest recorded length."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "sorted-duo-ten",
+      "version": 1,
+      "title": "Find a Duo Worth Ten",
+      "topic": "Two pointers",
+      "difficulty": "Medium",
+      "type": "BUILD",
+      "statement": "Find whether two entries in a sorted list add up to 10. The entries must have different indices. Return 1 if a pair exists and 0 otherwise.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 integers from 0 to 100 in nondecreasing order. Equal values may appear at different indices.",
+      "input": "[1, 2, 4, 7, 8, 10]",
+      "output": "1",
+      "examples": [
+        {
+          "input": "[1, 2, 4, 7, 8, 10]",
+          "output": "1",
+          "explanation": "The pair 2 and 8 works."
+        },
+        {
+          "input": "[5]",
+          "output": "0",
+          "explanation": "One entry cannot be used twice."
+        },
+        {
+          "input": "[5, 5]",
+          "output": "1",
+          "explanation": "The two copies of 5 are at distinct indices."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "search-duo-from-both-ends",
+          "name": "searchDuoFromBothEnds",
+          "description": "Compare the smallest and largest remaining values and move the pointer that can bring the sum closer to 10.",
+          "input": "A list of integers.",
+          "output": "The two values of a matching pair, or an empty list.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> searchDuoFromBothEnds(vector<int> values) {\n    int left=0, right=static_cast<int>(values.size())-1;\n    while(left<right){\n        int total=values[left]+values[right];\n        if(total==10) return {values[left],values[right]};\n        if(total<10) ++left;\n        else --right;\n    }\n    return {};\n}"
+        },
+        {
+          "id": "search-only-neighbor-duos",
+          "name": "searchOnlyNeighborDuos",
+          "description": "Look for a pair by checking only neighboring entries.",
+          "input": "A list of integers.",
+          "output": "The two values of a matching pair, or an empty list.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> searchOnlyNeighborDuos(vector<int> values) {\n    for (size_t i=1;i<values.size();++i) if(values[i-1]+values[i]==10) return {values[i-1],values[i]};\n    return {};\n}"
+        },
+        {
+          "id": "report-duo-found",
+          "name": "reportDuoFound",
+          "description": "Return 1 when a pair was found and 0 when the result is empty.",
+          "input": "The two values of a matching pair, or an empty list.",
+          "output": "The requested integer.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "int reportDuoFound(vector<int> values) {\n    return values.empty() ? 0 : 1;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "search-duo-from-both-ends",
+          "report-duo-found"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "search-only-neighbor-duos",
+            "report-duo-found"
+          ],
+          "message": "The matching values 2 and 8 are not adjacent.",
+          "input": "[1, 2, 4, 7, 8, 10]",
+          "actual": "0",
+          "expected": "1"
+        }
+      ],
+      "explanation": "Use sorted order to discard one pointer at a time. If a sum is too large, the current right value is too large even with the smallest remaining left value. A symmetric argument applies to a sum that is too small."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "two-day-crates",
+      "version": 1,
+      "title": "Two-Day Crate Limit",
+      "topic": "Binary search",
+      "difficulty": "Medium",
+      "type": "BUILD",
+      "statement": "Deliver crates in the order listed over at most two days. Each crate must travel whole and the sum of the weights shipped in one day must fit within the same limit. Return the smallest possible limit.\n\nUse one preparation block, then one result block.",
+      "constraints": "There are 1 to 100 crates. Each weight is an integer from 1 to 100. Either day may be unused.",
+      "input": "[6, 5, 4]",
+      "output": "9",
+      "examples": [
+        {
+          "input": "[6, 5, 4]",
+          "output": "9",
+          "explanation": "Ship 6 on day one and 5 + 4 on day two. A limit of 8 cannot split the three crates into two days."
+        },
+        {
+          "input": "[7]",
+          "output": "7",
+          "explanation": "The one crate must fit on either day."
+        },
+        {
+          "input": "[2, 2, 2, 2]",
+          "output": "4",
+          "explanation": "Each day can take two crates."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "read-last-candidate",
+          "name": "readLastCandidate",
+          "description": "Return the last candidate, or zero for an empty list.",
+          "input": "A one-element list holding the proposed shipment limit.",
+          "output": "The requested integer.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "int readLastCandidate(vector<int> values) {\n    return values.empty() ? 0 : values.back();\n}"
+        },
+        {
+          "id": "estimate-limit-from-average",
+          "name": "estimateLimitFromAverage",
+          "description": "Use the larger of the heaviest crate and the rounded-up average daily weight.",
+          "input": "A list of integers.",
+          "output": "A one-element list holding the proposed shipment limit.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> estimateLimitFromAverage(vector<int> values) {\n    int total=accumulate(values.begin(),values.end(),0);\n    return {max(*max_element(values.begin(),values.end()),(total+1)/2)};\n}"
+        },
+        {
+          "id": "find-smallest-feasible-crate-limit",
+          "name": "findSmallestFeasibleCrateLimit",
+          "description": "Binary search limits and simulate filling each day in order.",
+          "input": "A list of integers.",
+          "output": "A one-element list holding the proposed shipment limit.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> findSmallestFeasibleCrateLimit(vector<int> values) {\n    int low=*max_element(values.begin(),values.end());\n    int high=accumulate(values.begin(),values.end(),0);\n    while(low<high){\n        int limit=low+(high-low)/2, days=1, cargo=0;\n        for(int weight:values){\n            if(cargo+weight>limit){++days; cargo=0;}\n            cargo+=weight;\n        }\n        if(days<=2) high=limit;\n        else low=limit+1;\n    }\n    return {low};\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "find-smallest-feasible-crate-limit",
+          "read-last-candidate"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "estimate-limit-from-average",
+            "read-last-candidate"
+          ],
+          "message": "The average is only a lower bound. A limit of 8 needs three days because the order is fixed.",
+          "input": "[6, 5, 4]",
+          "actual": "8",
+          "expected": "9"
+        }
+      ],
+      "explanation": "A limit is feasible if the greedy simulation uses at most two days. Increasing the limit cannot hurt, so binary search finds the first feasible one."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "closed-interval-beacons",
+      "version": 1,
+      "title": "Shared Beacons",
+      "topic": "Greedy",
+      "difficulty": "Medium",
+      "type": "BUILD",
+      "statement": "Each job needs a beacon at an integer position in its interval [left, right]. One beacon can serve every interval that contains it. Return the minimum number of beacons.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 intervals with integer endpoints between 0 and 100. Both endpoints count.",
+      "input": "[[1, 5], [2, 3], [4, 6]]",
+      "output": "2",
+      "examples": [
+        {
+          "input": "[[1, 5], [2, 3], [4, 6]]",
+          "output": "2",
+          "explanation": "A beacon at 3 serves the first two intervals, and a beacon at 6 serves the third."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "No intervals need beacons."
+        },
+        {
+          "input": "[[1, 2], [2, 4]]",
+          "output": "1",
+          "explanation": "The shared endpoint 2 serves both intervals."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "count-prepared-items",
+          "name": "countPreparedItems",
+          "description": "Count the items passed in.",
+          "input": "The list of selected beacon positions.",
+          "output": "The requested integer.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int countPreparedItems(vector<int> values) {\n    return static_cast<int>(values.size());\n}"
+        },
+        {
+          "id": "place-beacons-by-earliest-left-end",
+          "name": "placeBeaconsByEarliestLeftEnd",
+          "description": "Visit intervals by left endpoint and place any needed beacon at that left endpoint.",
+          "input": "A list of integer pairs with the meanings given in the problem.",
+          "output": "The list of selected beacon positions.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> placeBeaconsByEarliestLeftEnd(vector<pair<int, int>> values) {\n    sort(values.begin(),values.end());\n    vector<int> beacons;\n    for(auto [left,right]:values)\n        if(beacons.empty() || beacons.back()<left) beacons.push_back(left);\n    return beacons;\n}"
+        },
+        {
+          "id": "place-beacons-by-earliest-right-end",
+          "name": "placeBeaconsByEarliestRightEnd",
+          "description": "Visit intervals by right endpoint and place any needed beacon at that endpoint.",
+          "input": "A list of integer pairs with the meanings given in the problem.",
+          "output": "The list of selected beacon positions.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> placeBeaconsByEarliestRightEnd(vector<pair<int, int>> values) {\n    sort(values.begin(),values.end(),[](auto a,auto b){return a.second<b.second;});\n    vector<int> beacons;\n    for(auto [left,right]:values)\n        if(beacons.empty() || beacons.back()<left) beacons.push_back(right);\n    return beacons;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "place-beacons-by-earliest-right-end",
+          "count-prepared-items"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "place-beacons-by-earliest-left-end",
+            "count-prepared-items"
+          ],
+          "message": "Placing at the first left endpoint spends a beacon before the second interval begins.",
+          "input": "[[1, 5], [2, 3], [4, 6]]",
+          "actual": "3",
+          "expected": "2"
+        }
+      ],
+      "explanation": "Cover the earliest-ending interval at its right endpoint. Moving a beacon that covers this interval to its right end still covers every remaining interval it previously served. Repeat."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "nonadjacent-gigs",
+      "version": 1,
+      "title": "Pick Nonadjacent Gigs",
+      "topic": "Dynamic programming",
+      "difficulty": "Medium",
+      "type": "BUILD",
+      "statement": "Each day offers one paid gig. You cannot work on adjacent days. You may skip any day. Return the maximum possible total pay.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 nonnegative payments, each at most 100. An empty schedule pays zero.",
+      "input": "[3, 8, 2, 7, 9]",
+      "output": "17",
+      "examples": [
+        {
+          "input": "[3, 8, 2, 7, 9]",
+          "output": "17",
+          "explanation": "Work on days 2 and 5 for 8 + 9."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "There are no gigs."
+        },
+        {
+          "input": "[12, 13]",
+          "output": "13",
+          "explanation": "Both gigs are adjacent, so take the higher pay."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "read-largest-candidate",
+          "name": "readLargestCandidate",
+          "description": "Return the largest candidate, or zero if none exist.",
+          "input": "The best candidate total for each prefix, or parity totals for the shortcut.",
+          "output": "The requested integer.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "int readLargestCandidate(vector<int> values) {\n    return values.empty() ? 0 : *max_element(values.begin(),values.end());\n}"
+        },
+        {
+          "id": "total-odd-and-even-day-gigs",
+          "name": "totalOddAndEvenDayGigs",
+          "description": "Total the odd-position gigs and even-position gigs separately.",
+          "input": "A list of integers.",
+          "output": "The best candidate total for each prefix, or parity totals for the shortcut.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> totalOddAndEvenDayGigs(vector<int> values) {\n    vector<int> totals(2);\n    for(size_t i=0;i<values.size();++i) totals[i%2]+=values[i];\n    return totals;\n}"
+        },
+        {
+          "id": "track-best-nonadjacent-prefix",
+          "name": "trackBestNonadjacentPrefix",
+          "description": "For each day, compare skipping it with adding its pay to the best result two days back.",
+          "input": "A list of integers.",
+          "output": "The best candidate total for each prefix, or parity totals for the shortcut.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> trackBestNonadjacentPrefix(vector<int> values) {\n    int twoBack=0, previous=0;\n    vector<int> best;\n    for(int pay:values){\n        int current=max(previous,twoBack+pay);\n        best.push_back(current);\n        twoBack=previous;\n        previous=current;\n    }\n    return best;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "track-best-nonadjacent-prefix",
+          "read-largest-candidate"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "total-odd-and-even-day-gigs",
+            "read-largest-candidate"
+          ],
+          "message": "The best schedule uses days of different parity, so neither parity-only total reaches 17.",
+          "input": "[3, 8, 2, 7, 9]",
+          "actual": "15",
+          "expected": "17"
+        }
+      ],
+      "explanation": "A valid optimum for a prefix either skips its last gig or takes it and skips its neighbor. This gives the two-state transition in O(n) time."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "one-way-stations",
+      "version": 1,
+      "title": "One-Way Stations",
+      "topic": "Graphs",
+      "difficulty": "Medium",
+      "type": "BUILD",
+      "statement": "A map has six stations labeled 0 to 5. Each pair [u, v] is a one-way connection from u to v. Starting at station 0, count the other stations you can reach by following the directions.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 30 edges. Duplicate edges and cycles are allowed. Station 0 does not contribute to the answer.",
+      "input": "[[0, 1], [1, 3], [2, 1], [3, 0]]",
+      "output": "2",
+      "examples": [
+        {
+          "input": "[[0, 1], [1, 3], [2, 1], [3, 0]]",
+          "output": "2",
+          "explanation": "You can reach 1 and 3. The connection from 2 to 1 cannot be traveled backwards."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "Without edges, no other station is reachable."
+        },
+        {
+          "input": "[[0, 2], [0, 2], [2, 4]]",
+          "output": "2",
+          "explanation": "The duplicate edge does not count station 2 twice."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "count-prepared-items",
+          "name": "countPreparedItems",
+          "description": "Count the items passed in.",
+          "input": "The distinct reachable station labels other than zero.",
+          "output": "The requested integer.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int countPreparedItems(vector<int> values) {\n    return static_cast<int>(values.size());\n}"
+        },
+        {
+          "id": "visit-stations-in-both-directions",
+          "name": "visitStationsInBothDirections",
+          "description": "Run breadth-first search after adding a reverse connection for every edge.",
+          "input": "A list of integer pairs with the meanings given in the problem.",
+          "output": "The distinct reachable station labels other than zero.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> visitStationsInBothDirections(vector<pair<int, int>> values) {\n    vector<vector<int>> edges(6);\n    for(auto [u,v]:values){edges[u].push_back(v);edges[v].push_back(u);}\n    vector<int> reached;\n    vector<bool> visited(6);\n    queue<int> pending;\n    pending.push(0);\n    visited[0]=true;\n    while(!pending.empty()){\n        int u=pending.front(); pending.pop();\n        for(int v:edges[u]) if(!visited[v]){\n            visited[v]=true; reached.push_back(v); pending.push(v);\n        }\n    }\n    return reached;\n}"
+        },
+        {
+          "id": "visit-stations-following-arrows",
+          "name": "visitStationsFollowingArrows",
+          "description": "Run breadth-first search through outgoing connections from station 0.",
+          "input": "A list of integer pairs with the meanings given in the problem.",
+          "output": "The distinct reachable station labels other than zero.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> visitStationsFollowingArrows(vector<pair<int, int>> values) {\n    vector<vector<int>> edges(6);\n    for(auto [u,v]:values) edges[u].push_back(v);\n    vector<int> reached;\n    vector<bool> visited(6);\n    queue<int> pending;\n    pending.push(0);\n    visited[0]=true;\n    while(!pending.empty()){\n        int u=pending.front(); pending.pop();\n        for(int v:edges[u]) if(!visited[v]){\n            visited[v]=true; reached.push_back(v); pending.push(v);\n        }\n    }\n    return reached;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "visit-stations-following-arrows",
+          "count-prepared-items"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "visit-stations-in-both-directions",
+            "count-prepared-items"
+          ],
+          "message": "The extra station 2 appears only when the edge 2 → 1 is reversed.",
+          "input": "[[0, 1], [1, 3], [2, 1], [3, 0]]",
+          "actual": "3",
+          "expected": "2"
+        }
+      ],
+      "explanation": "Search the directed graph from 0. Mark stations when discovered so cycles and duplicate edges cannot add extra results."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "covered-days-difference",
+      "version": 1,
+      "title": "Peak Booking Load",
+      "topic": "Prefix sums",
+      "difficulty": "Medium",
+      "type": "BUILD",
+      "statement": "The schedule has seven days, numbered 0 to 6. Each booking [start, end] occupies one seat on every day from start through end, inclusive. Return the maximum number of seats occupied on a single day.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 bookings. Endpoints satisfy 0 ≤ start ≤ end ≤ 6.",
+      "input": "[[1, 3], [3, 4], [3, 3]]",
+      "output": "3",
+      "examples": [
+        {
+          "input": "[[1, 3], [3, 4], [3, 3]]",
+          "output": "3",
+          "explanation": "All three bookings occupy seats on day 3."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "Every day has zero bookings."
+        },
+        {
+          "input": "[[0, 0], [6, 6]]",
+          "output": "1",
+          "explanation": "The two single-day bookings do not overlap."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "mark-inclusive-booking-changes",
+          "name": "markInclusiveBookingChanges",
+          "description": "Add at the start day and subtract on the day after the end.",
+          "input": "A list of integer pairs with the meanings given in the problem.",
+          "output": "A difference list of length eight, including a sentinel after day 6.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> markInclusiveBookingChanges(vector<pair<int, int>> values) {\n    vector<int> changes(8);\n    for(auto [start,end]:values){++changes[start];--changes[end+1];}\n    return changes;\n}"
+        },
+        {
+          "id": "find-peak-running-occupancy",
+          "name": "findPeakRunningOccupancy",
+          "description": "Scan changes for days 0 through 6 and return the largest running total.",
+          "input": "A difference list of length eight, including a sentinel after day 6.",
+          "output": "The requested integer.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "int findPeakRunningOccupancy(vector<int> values) {\n    int running=0, peak=0;\n    for(size_t day=0;day<7;++day){running+=values[day];peak=max(peak,running);}\n    return peak;\n}"
+        },
+        {
+          "id": "mark-exclusive-booking-changes",
+          "name": "markExclusiveBookingChanges",
+          "description": "Add at the start day and subtract at the end day.",
+          "input": "A list of integer pairs with the meanings given in the problem.",
+          "output": "A difference list of length eight, including a sentinel after day 6.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> markExclusiveBookingChanges(vector<pair<int, int>> values) {\n    vector<int> changes(8);\n    for(auto [start,end]:values){++changes[start];--changes[end];}\n    return changes;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "mark-inclusive-booking-changes",
+          "find-peak-running-occupancy"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "mark-exclusive-booking-changes",
+            "find-peak-running-occupancy"
+          ],
+          "message": "Subtracting on the end day removes bookings while they still occupy seats.",
+          "input": "[[1, 3], [3, 4], [3, 3]]",
+          "actual": "1",
+          "expected": "3"
+        }
+      ],
+      "explanation": "Mark additions at starts and removals one day after ends. The prefix sum reconstructs daily occupancy."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "next-greater-rooftop",
+      "version": 1,
+      "title": "Higher Roof to the Right",
+      "topic": "Stacks",
+      "difficulty": "Medium",
+      "type": "BUILD",
+      "statement": "For each roof, look only to its right. Count how many roofs have at least one strictly taller roof somewhere to the right.\n\nUse one preparation block, then one result block.",
+      "constraints": "At most 100 heights between 0 and 100. Equal heights are not taller.",
+      "input": "[4, 2, 2, 5, 5]",
+      "output": "3",
+      "examples": [
+        {
+          "input": "[4, 2, 2, 5, 5]",
+          "output": "3",
+          "explanation": "The first three roofs have a later 5. Neither 5 has a strictly taller roof later."
+        },
+        {
+          "input": "[]",
+          "output": "0",
+          "explanation": "There are no roofs."
+        },
+        {
+          "input": "[8, 6, 2]",
+          "output": "0",
+          "explanation": "Every roof to the right of any roof is shorter."
+        }
+      ],
+      "blocks": [
+        {
+          "id": "resolve-roofs-when-strictly-taller-arrives",
+          "name": "resolveRoofsWhenStrictlyTallerArrives",
+          "description": "Keep unresolved indices on a stack and pop them when a strictly greater height arrives.",
+          "input": "A list of integers.",
+          "output": "The indices of roofs with a qualifying later roof.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> resolveRoofsWhenStrictlyTallerArrives(vector<int> values) {\n    vector<int> stack, resolved;\n    for(int i=0;i<static_cast<int>(values.size());++i){\n        while(!stack.empty() && values[stack.back()]<values[i]){\n            resolved.push_back(stack.back()); stack.pop_back();\n        }\n        stack.push_back(i);\n    }\n    return resolved;\n}"
+        },
+        {
+          "id": "count-prepared-items",
+          "name": "countPreparedItems",
+          "description": "Count the items passed in.",
+          "input": "The indices of roofs with a qualifying later roof.",
+          "output": "The requested integer.",
+          "note": "This block consumes the output of a preparation block.",
+          "code": "int countPreparedItems(vector<int> values) {\n    return static_cast<int>(values.size());\n}"
+        },
+        {
+          "id": "resolve-roofs-when-at-least-as-tall-arrives",
+          "name": "resolveRoofsWhenAtLeastAsTallArrives",
+          "description": "Pop unresolved indices when the next height is equal or taller.",
+          "input": "A list of integers.",
+          "output": "The indices of roofs with a qualifying later roof.",
+          "note": "This block returns its own result and does not edit the original input.",
+          "code": "vector<int> resolveRoofsWhenAtLeastAsTallArrives(vector<int> values) {\n    vector<int> stack, resolved;\n    for(int i=0;i<static_cast<int>(values.size());++i){\n        while(!stack.empty() && values[stack.back()]<=values[i]){\n            resolved.push_back(stack.back()); stack.pop_back();\n        }\n        stack.push_back(i);\n    }\n    return resolved;\n}"
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [
+        [
+          "resolve-roofs-when-strictly-taller-arrives",
+          "count-prepared-items"
+        ]
+      ],
+      "acceptedPairs": [],
+      "wrong": [
+        {
+          "plan": [
+            "resolve-roofs-when-at-least-as-tall-arrives",
+            "count-prepared-items"
+          ],
+          "message": "This counts the first 5 because a later 5 is equal, even though it is not taller.",
+          "input": "[4, 2, 2, 5, 5]",
+          "actual": "4",
+          "expected": "3"
+        }
+      ],
+      "explanation": "A decreasing stack tracks roofs still waiting for a taller successor. Each qualifying roof is popped once. Each index is pushed and popped at most once."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "largest-coin-claim",
+      "version": 1,
+      "title": "Largest Coin First?",
+      "topic": "Greedy",
+      "difficulty": "Medium",
+      "type": "PROVE_OR_BREAK",
+      "statement": "Pay an exact amount using the fewest coins. The available denominations are 1, 3, and 4, and there are unlimited copies. The proposed method always takes the largest coin that fits the remaining amount.",
+      "constraints": "Amounts are integers from 0 to 100. Each sample output is the minimum coin count.",
+      "claim": "Taking the largest available coin first always uses the fewest coins.",
+      "input": "8",
+      "output": "2",
+      "examples": [
+        {
+          "input": "8",
+          "output": "2",
+          "explanation": "Two 4-value coins suffice."
+        },
+        {
+          "input": "0",
+          "output": "0",
+          "explanation": "No coins are needed."
+        },
+        {
+          "input": "6",
+          "output": "2",
+          "explanation": "Use 3 + 3, saving a coin over 4 + 1 + 1."
+        }
+      ],
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "The claim always holds."
+        },
+        {
+          "id": "break",
+          "text": "The claim can fail."
+        }
+      ],
+      "evidence": [
+        {
+          "id": "case-35576def03",
+          "text": "On amount 8, the method takes 4 + 4, proving that it always works."
+        },
+        {
+          "id": "case-875805f5c0",
+          "text": "The 1-value coin guarantees that the remaining amount can be paid, so the result uses the fewest coins."
+        },
+        {
+          "id": "case-6710b5735a",
+          "text": "On amount 6, the method takes 4 + 1 + 1, but 3 + 3 uses only two coins."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "break",
+          "evidenceId": "case-6710b5735a"
+        }
+      ],
+      "wrong": [],
+      "explanation": "A greedy choice can force a less efficient remainder. Amount 6 is a counterexample for these denominations."
+    }
+  },
+  {
+    "puzzle": {
+      "id": "dependency-cycle-claim",
+      "version": 1,
+      "title": "No First Task",
+      "topic": "Graphs",
+      "difficulty": "Medium",
+      "type": "PROVE_OR_BREAK",
+      "statement": "A dependency edge [u, v] means u must be completed before v. A valid order includes every task once and follows every edge.",
+      "constraints": "Examples provide the number of tasks labeled from 0, followed by dependency edges. Output 1 means a complete order exists, and 0 means none exists.",
+      "claim": "If a directed dependency graph contains a cycle, no valid order of all tasks exists.",
+      "input": "[3, [[0, 1], [1, 2]]]",
+      "output": "1",
+      "examples": [
+        {
+          "input": "[3, [[0, 1], [1, 2]]]",
+          "output": "1",
+          "explanation": "The order 0, 1, 2 respects both dependencies."
+        },
+        {
+          "input": "[1, []]",
+          "output": "1",
+          "explanation": "The only task has no prerequisite."
+        },
+        {
+          "input": "[3, [[0, 1], [1, 2], [2, 0]]]",
+          "output": "0",
+          "explanation": "Every task in the cycle depends on an earlier completion within that cycle."
+        }
+      ],
+      "verdicts": [
+        {
+          "id": "prove",
+          "text": "The claim always holds."
+        },
+        {
+          "id": "break",
+          "text": "The claim can fail."
+        }
+      ],
+      "evidence": [
+        {
+          "id": "case-1225c2b790",
+          "text": "Pick the earliest task of the cycle in any proposed order. Its predecessor on the cycle would need to be even earlier."
+        },
+        {
+          "id": "case-ab929b2e65",
+          "text": "A cycle can always be ordered by starting with its smallest label."
+        },
+        {
+          "id": "case-a9beadb3b1",
+          "text": "Choose any task in the graph as the first task, then visit neighbors in edge order."
+        }
+      ]
+    },
+    "grading": {
+      "acceptedPlans": [],
+      "acceptedPairs": [
+        {
+          "verdict": "prove",
+          "evidenceId": "case-1225c2b790"
+        }
+      ],
+      "wrong": [],
+      "explanation": "Every task on a directed cycle has a predecessor on that cycle. The earliest cycle task in a proposed order contradicts its prerequisite."
+    }
   }
 ]

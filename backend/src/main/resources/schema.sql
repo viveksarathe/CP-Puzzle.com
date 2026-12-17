@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS challenges (
 ALTER TABLE challenges
     ADD COLUMN IF NOT EXISTS difficulty text CHECK (difficulty IN ('EASY', 'MEDIUM', 'HARD', 'MIXED')),
     ADD COLUMN IF NOT EXISTS duration_minutes integer NOT NULL DEFAULT 3 CHECK (duration_minutes IN (3, 5, 10)),
+    ADD COLUMN IF NOT EXISTS puzzle_count integer NOT NULL DEFAULT 5 CHECK (puzzle_count BETWEEN 1 AND 10),
     ADD COLUMN IF NOT EXISTS points_scoring boolean NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS challenge_puzzles (
@@ -102,8 +103,20 @@ CREATE TABLE IF NOT EXISTS puzzle_reports (
 );
 
 ALTER TABLE challenge_players ADD COLUMN IF NOT EXISTS player_id uuid REFERENCES players;
+ALTER TABLE challenge_players ADD COLUMN IF NOT EXISTS guest_id uuid;
+ALTER TABLE challenge_players ADD COLUMN IF NOT EXISTS history_google_subject text;
 CREATE UNIQUE INDEX IF NOT EXISTS challenge_account_slot ON challenge_players (challenge_id, player_id)
     WHERE player_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS challenge_players_history_account ON challenge_players (player_id) WHERE player_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS challenge_players_history_guest ON challenge_players (guest_id) WHERE guest_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS challenge_players_history_subject ON challenge_players (history_google_subject)
+    WHERE history_google_subject IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS practice_solves (
+    player_key text NOT NULL,
+    puzzle_id text NOT NULL REFERENCES puzzles,
+    PRIMARY KEY (player_key, puzzle_id)
+);
 
 CREATE TABLE IF NOT EXISTS friend_invites (
     invite_id uuid PRIMARY KEY,
@@ -121,5 +134,7 @@ CREATE TABLE IF NOT EXISTS friend_invites (
 CREATE UNIQUE INDEX IF NOT EXISTS friend_invites_pending_pair
     ON friend_invites (LEAST(sender_id, recipient_id), GREATEST(sender_id, recipient_id))
     WHERE status = 'PENDING';
+ALTER TABLE friend_invites ADD COLUMN IF NOT EXISTS puzzle_count integer NOT NULL DEFAULT 5
+    CHECK (puzzle_count BETWEEN 1 AND 10);
 CREATE INDEX IF NOT EXISTS friend_invites_sender ON friend_invites (sender_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS friend_invites_recipient ON friend_invites (recipient_id, created_at DESC);

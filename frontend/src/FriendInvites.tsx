@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, api, errorText, matchDifficultyLabels } from './api';
 import type { MatchDifficulty, MatchDuration, PlayerProfile } from './api';
 
-export type FriendSettings = { difficulty: MatchDifficulty; durationMinutes: MatchDuration };
+export type FriendSettings = { difficulty: MatchDifficulty; durationMinutes: MatchDuration; puzzleCount: number };
 type RecentOpponent = PlayerProfile & FriendSettings;
 type Invite = RecentOpponent & {
   id: string;
@@ -136,7 +136,7 @@ export function FriendInvites({ settings, initialOpponent = '', chooseSettings }
       <h2>Friend invites</h2>
       {invites.map(invite => <div className="progress-card friend-invite-panel" key={invite.id}>
         <h3>{invite.direction === 'SENT' ? 'To' : 'From'} @{invite.username}</h3>
-        <p className="lede">{matchDifficultyLabels[invite.difficulty]} · {invite.durationMinutes} min</p>
+        <p className="lede">{matchDifficultyLabels[invite.difficulty]} · {invite.durationMinutes} min · {invite.puzzleCount ?? 5} {invite.puzzleCount === 1 ? 'puzzle' : 'puzzles'}</p>
         {invite.status === 'PENDING' ? <div className="actions">
           {invite.direction === 'RECEIVED' ? <>
             <button className="primary" disabled={busy} onClick={() => respond(invite, 'accept')}>Accept</button>

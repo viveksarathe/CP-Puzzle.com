@@ -2,11 +2,13 @@ package com.cppuzzles;
 
 import static com.cppuzzles.ChallengeService.*;
 import java.security.Principal;
+import java.util.UUID;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/me/challenges")
 class AccountChallengeController {
+    record ReadyRequest(UUID guestId) {}
     private final ChallengeService challenges;
 
     AccountChallengeController(ChallengeService challenges) {
@@ -19,8 +21,8 @@ class AccountChallengeController {
     }
 
     @PostMapping("/{code}/ready")
-    State ready(@PathVariable String code, Principal user) {
-        return challenges.ready(code, Participant.account(user.getName()));
+    State ready(@PathVariable String code, Principal user, @RequestBody(required = false) ReadyRequest request) {
+        return challenges.ready(code, Participant.account(user.getName()), request == null ? null : request.guestId());
     }
 
     @PostMapping("/{code}/exit")

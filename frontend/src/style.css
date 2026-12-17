@@ -139,8 +139,8 @@ button:disabled:not(.icon) { opacity: .72; }
 .match-option input { margin: 0; }
 .match-option:has(input:checked) { border-color: var(--green); background: var(--surface); }
 .match-option:has(input:disabled) { cursor: default; }
-.match-order { font-size: .875rem; }
 .match-settings { margin-top: 9px; }
+.match-count-value { display: grid; place-items: center; min-width: 46px; font: 750 1.1rem var(--mono); }
 
 .code-language {
   display: flex;

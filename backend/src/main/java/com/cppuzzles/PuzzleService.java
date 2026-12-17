@@ -40,6 +40,14 @@ public class PuzzleService {
         return grader.grade(definition, answer);
     }
 
+    Feedback recordPracticeAttempt(String id, Answer answer, UUID guestId, String subject) {
+        Feedback feedback = grade(id, answer);
+        if (feedback.verdict() == Verdict.CORRECT && (guestId != null || subject != null)) {
+            repository.savePracticeSolve(id, guestId, subject);
+        }
+        return feedback;
+    }
+
     void report(String id, UUID guest, Answer answer) {
         if (guest == null || grade(id, answer).verdict() != Verdict.UNREVIEWED) {
             throw new ResponseStatusException(BAD_REQUEST, "Provide a guest ID and an unreviewed plan.");

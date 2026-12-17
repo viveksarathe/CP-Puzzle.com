@@ -16,12 +16,12 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/me/friend-invites")
 class FriendInviteController {
-    record Request(String username, ChallengeService.Difficulty difficulty, int durationMinutes) {}
+    record Request(String username, ChallengeService.Difficulty difficulty, int durationMinutes, Integer puzzleCount) {}
     record Invite(UUID id, String username, String displayName, String direction, String status,
-                  String difficulty, int durationMinutes, OffsetDateTime expiresAt, String code) {}
-    record Opponent(String username, String displayName, String difficulty, int durationMinutes) {}
+                  String difficulty, int durationMinutes, int puzzleCount, OffsetDateTime expiresAt, String code) {}
+    record Opponent(String username, String displayName, String difficulty, int durationMinutes, int puzzleCount) {}
     record Inbox(List<Invite> invites, List<Opponent> recent) {}
-    record Invitation(UUID sender, UUID recipient, String status, String difficulty, int minutes, OffsetDateTime expiresAt) {}
+    record Invitation(UUID sender, UUID recipient, String status, String difficulty, int minutes, int puzzleCount, OffsetDateTime expiresAt) {}
 
     private static final String INVITES = """
         SELECT i.invite_id AS id, p.username, p.display_name,
@@ -37,7 +37,7 @@ class FriendInviteController {
                    WHEN i.status = 'ACCEPTED' AND c.starts_at IS NULL AND c.invite_expires_at <= :now THEN 'EXPIRED'
                    ELSE i.status
                END AS status,
-               i.difficulty, i.duration_minutes, i.expires_at, c.code
+               i.difficulty, i.duration_minutes, i.puzzle_count, i.expires_at, c.code
         FROM friend_invites i
         JOIN players p ON p.player_id = CASE WHEN i.sender_id = :player THEN i.recipient_id ELSE i.sender_id END
         LEFT JOIN challenges c USING (challenge_id)
@@ -64,8 +64,8 @@ class FriendInviteController {
             ORDER BY (i.status = 'PENDING' AND i.expires_at > :now) DESC, i.created_at DESC LIMIT 30
             """).param("player", player).param("now", now).query(Invite.class).list();
         var recent = jdbc.sql("""
-            SELECT username, display_name, difficulty, duration_minutes FROM (
-                SELECT DISTINCT ON (p.player_id) p.username, p.display_name, i.difficulty, i.duration_minutes, c.ends_at
+            SELECT username, display_name, difficulty, duration_minutes, puzzle_count FROM (
+                SELECT DISTINCT ON (p.player_id) p.username, p.display_name, i.difficulty, i.duration_minutes, i.puzzle_count, c.ends_at
                 FROM friend_invites i JOIN challenges c USING (challenge_id)
                 JOIN players p ON p.player_id = CASE WHEN i.sender_id = :player THEN i.recipient_id ELSE i.sender_id END
                 WHERE (i.sender_id = :player OR i.recipient_id = :player) AND c.ends_at <= :now
@@ -84,6 +84,7 @@ class FriendInviteController {
         UUID sender = playerId(user);
         var username = request.username();
         int minutes = request.durationMinutes();
+        int puzzleCount = ChallengeService.validatePuzzleCount(request.puzzleCount());
         if (username == null || !username.matches("[A-Za-z0-9_]{3,20}") ||
             request.difficulty() == null || (minutes != 3 && minutes != 5 && minutes != 10)) {
             throw new ResponseStatusException(BAD_REQUEST, "Choose a player, difficulty, and match duration.");
@@ -99,9 +100,9 @@ class FriendInviteController {
             """).params(now, sender, recipient, recipient, sender).update();
         UUID id = UUID.randomUUID();
         int inserted = jdbc.sql("""
-            INSERT INTO friend_invites (invite_id, sender_id, recipient_id, difficulty, duration_minutes, status, created_at, expires_at)
-            VALUES (?, ?, ?, ?, ?, 'PENDING', ?, ?) ON CONFLICT DO NOTHING
-            """).params(id, sender, recipient, request.difficulty().name(), minutes, now, now.plusMinutes(10)).update();
+            INSERT INTO friend_invites (invite_id, sender_id, recipient_id, difficulty, duration_minutes, puzzle_count, status, created_at, expires_at)
+            VALUES (?, ?, ?, ?, ?, ?, 'PENDING', ?, ?) ON CONFLICT DO NOTHING
+            """).params(id, sender, recipient, request.difficulty().name(), minutes, puzzleCount, now, now.plusMinutes(10)).update();
         if (inserted == 0) throw new ResponseStatusException(CONFLICT, "You already have a pending invite with this player.");
         return view(id, sender, now);
     }
@@ -111,11 +112,11 @@ class FriendInviteController {
     Invite respond(@PathVariable UUID id, @PathVariable String action, Principal user) {
         UUID player = playerId(user);
         var invite = jdbc.sql("""
-            SELECT sender_id, recipient_id, status, difficulty, duration_minutes, expires_at
+            SELECT sender_id, recipient_id, status, difficulty, duration_minutes, puzzle_count, expires_at
             FROM friend_invites WHERE invite_id = ? FOR UPDATE
             """).param(id).query((rs, row) -> new Invitation(rs.getObject(1, UUID.class),
-                rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getInt(5),
-                rs.getObject(6, OffsetDateTime.class))).optional()
+                rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getInt(5), rs.getInt(6),
+                rs.getObject(7, OffsetDateTime.class))).optional()
             .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Invite not found."));
         String status = switch (action) {
             case "accept" -> player.equals(invite.recipient()) ? "ACCEPTED" : null;
@@ -131,7 +132,7 @@ class FriendInviteController {
         }
         if (status.equals("ACCEPTED")) {
             var match = challenges.createPrivate(invite.sender(), invite.recipient(),
-                ChallengeService.Difficulty.valueOf(invite.difficulty()), invite.minutes());
+                ChallengeService.Difficulty.valueOf(invite.difficulty()), invite.minutes(), invite.puzzleCount());
             jdbc.sql("UPDATE friend_invites SET status = ?, challenge_id = ? WHERE invite_id = ?")
                 .params(status, match.id(), id).update();
         } else {

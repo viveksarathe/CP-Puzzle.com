@@ -50,6 +50,8 @@ public class CpPuzzlesApplication {
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/me/play/challenges", "/api/me/play/challenges/*/join",
+                    "/api/me/play/puzzles/*/attempts").permitAll()
                 .requestMatchers(HttpMethod.DELETE, "/api/me/session").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, failure) ->

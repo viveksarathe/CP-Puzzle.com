@@ -91,3 +91,26 @@ CREATE TABLE IF NOT EXISTS puzzle_reports (
     PRIMARY KEY (guest_id, puzzle_id, version, answer),
     FOREIGN KEY (puzzle_id, version) REFERENCES puzzle_versions
 );
+
+ALTER TABLE challenge_players ADD COLUMN IF NOT EXISTS player_id uuid REFERENCES players;
+CREATE UNIQUE INDEX IF NOT EXISTS challenge_account_slot ON challenge_players (challenge_id, player_id)
+    WHERE player_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS friend_invites (
+    invite_id uuid PRIMARY KEY,
+    sender_id uuid NOT NULL REFERENCES players,
+    recipient_id uuid NOT NULL REFERENCES players,
+    difficulty text NOT NULL CHECK (difficulty IN ('EASY', 'MEDIUM', 'HARD', 'MIXED')),
+    duration_minutes integer NOT NULL CHECK (duration_minutes IN (3, 5, 10)),
+    status text NOT NULL CHECK (status IN ('PENDING', 'ACCEPTED', 'DECLINED', 'CANCELLED', 'EXPIRED')),
+    created_at timestamptz NOT NULL,
+    expires_at timestamptz NOT NULL,
+    challenge_id uuid UNIQUE REFERENCES challenges,
+    CHECK (sender_id <> recipient_id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS friend_invites_pending_pair
+    ON friend_invites (LEAST(sender_id, recipient_id), GREATEST(sender_id, recipient_id))
+    WHERE status = 'PENDING';
+CREATE INDEX IF NOT EXISTS friend_invites_sender ON friend_invites (sender_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS friend_invites_recipient ON friend_invites (recipient_id, created_at DESC);

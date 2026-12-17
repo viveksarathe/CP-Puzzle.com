@@ -17,7 +17,7 @@ import tools.jackson.databind.ObjectMapper;
 class ChallengeRepository {
     record Match(UUID id, String code, Instant expiry, Instant start, Instant end,
                  Difficulty difficulty, int durationMinutes) {}
-    record Player(int slot, String hash, boolean ready) {}
+    record Player(int slot, String hash, boolean ready, String subject, String username) {}
     record Pinned(int position, String puzzleId, int version) {}
     record SavedAttempt(int position, Answer answer, Verdict verdict) {}
 
@@ -56,9 +56,10 @@ class ChallengeRepository {
 
     List<Player> players(UUID id) {
         return jdbc.sql("""
-            SELECT slot, token_hash, ready_at IS NOT NULL FROM challenge_players
+            SELECT slot, token_hash, ready_at IS NOT NULL, google_subject, username
+            FROM challenge_players LEFT JOIN players USING (player_id)
             WHERE challenge_id = ? ORDER BY slot
-            """).param(id).query((rs, row) -> new Player(rs.getInt(1), rs.getString(2), rs.getBoolean(3))).list();
+            """).param(id).query((rs, row) -> new Player(rs.getInt(1), rs.getString(2), rs.getBoolean(3), rs.getString(4), rs.getString(5))).list();
     }
 
     void addPlayer(UUID id, int slot, String hash, Instant now) {
@@ -71,6 +72,13 @@ class ChallengeRepository {
         jdbc.sql("""
             UPDATE challenge_players SET ready_at = COALESCE(ready_at, ?) WHERE challenge_id = ? AND slot = ?
             """).params(timestamp(now), id, slot).update();
+    }
+
+    void addAccountPlayer(UUID id, int slot, UUID playerId, String reservedHash, Instant now) {
+        jdbc.sql("""
+            INSERT INTO challenge_players (challenge_id, slot, token_hash, joined_at, player_id)
+            VALUES (?, ?, ?, ?, ?)
+            """).params(id, slot, reservedHash, timestamp(now), playerId).update();
     }
 
     Optional<Instant> earliestResumeDeadline(UUID id) {

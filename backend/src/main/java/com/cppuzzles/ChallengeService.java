@@ -26,10 +26,15 @@ public class ChallengeService {
     public record Results(int yourScore, int friendScore, Outcome outcome, List<Review> reviews) {}
     public record State(String code, Phase phase, Instant serverTime, Instant startsAt, Instant endsAt,
                         Difficulty difficulty, int durationMinutes, boolean ready, boolean friendJoined, boolean friendReady,
-                        Integer position, Integer packSize, Puzzle puzzle, Results results) {}
+                        Integer position, Integer packSize, Puzzle puzzle, Results results, String opponentUsername) {}
     public record Entry(String inviteUrl, String participantToken, State state) {}
     public record AttemptResult(Verdict verdict) {}
     public record Exit(Instant resumeUntil, Instant serverTime) {}
+    public record Preview(Difficulty difficulty, int durationMinutes) {}
+    public record Participant(String token, String subject) {
+        static Participant guest(String token) { return new Participant(token, null); }
+        static Participant account(String subject) { return new Participant(null, Objects.requireNonNull(subject)); }
+    }
 
     private final ChallengeRepository repository;
     private final PuzzleService puzzles;
@@ -64,6 +69,27 @@ public class ChallengeService {
         return entry(match, repository.players(match.id()).getFirst(), token, now);
     }
 
+    @Transactional
+    public Match createPrivate(UUID sender, UUID recipient, Difficulty difficulty, int minutes) {
+        Instant now = now();
+        Match match = new Match(UUID.randomUUID(), randomToken(12), now.plus(7, ChronoUnit.DAYS), null, null,
+            difficulty, minutes);
+        repository.create(match, now, makePack(difficulty));
+        repository.addAccountPlayer(match.id(), 1, sender, hash(randomToken(32)), now);
+        repository.addAccountPlayer(match.id(), 2, recipient, hash(randomToken(32)), now);
+        return match;
+    }
+
+    @Transactional
+    public Preview preview(String code) {
+        Match match = lock(code);
+        if (repository.players(match.id()).stream().anyMatch(player -> player.subject() != null)) {
+            throw new ResponseStatusException(NOT_FOUND, "Invite not found.");
+        }
+        ensureActiveInvite(match, now());
+        return new Preview(match.difficulty(), match.durationMinutes());
+    }
+
     private List<Summary> makePack(Difficulty difficulty) {
         List<Difficulty> order = difficulty == Difficulty.MIXED
             ? List.of(Difficulty.EASY, Difficulty.MEDIUM, Difficulty.MEDIUM, Difficulty.HARD, Difficulty.EASY)
@@ -86,7 +112,10 @@ public class ChallengeService {
         Match match = lock(code);
         Instant now = now();
         List<Player> players = repository.players(match.id());
-        if (token != null) return entry(match, authenticate(players, token), token, now);
+        if (players.stream().anyMatch(player -> player.subject() != null)) {
+            throw new ResponseStatusException(NOT_FOUND, "Invite not found.");
+        }
+        if (token != null) return entry(match, authenticate(players, Participant.guest(token)), token, now);
         ensureActiveInvite(match, now);
         if (joinToken == null || !joinToken.matches("[A-Za-z0-9_-]{43}")) {
             throw new ResponseStatusException(BAD_REQUEST, "Provide a valid join token.");
@@ -98,25 +127,25 @@ public class ChallengeService {
             throw new ResponseStatusException(CONFLICT, "Both guest slots are taken.");
         }
         repository.addPlayer(match.id(), 2, tokenHash, now);
-        return entry(match, new Player(2, tokenHash, false), joinToken, now);
+        return entry(match, new Player(2, tokenHash, false, null, null), joinToken, now);
     }
 
     @Transactional
-    public State get(String code, String token) {
+    public State get(String code, Participant participant) {
         Match match = lock(code);
-        return state(match, authenticate(repository.players(match.id()), token), now());
+        return state(match, authenticate(repository.players(match.id()), participant), now());
     }
 
     @Transactional
-    public State ready(String code, String token) {
+    public State ready(String code, Participant participant) {
         Match match = lock(code);
         List<Player> players = repository.players(match.id());
-        Player player = authenticate(players, token);
+        Player player = authenticate(players, participant);
         Instant now = now();
         ensureActiveInvite(match, now);
         if (match.start() == null) {
             repository.ready(match.id(), player.slot(), now);
-            player = new Player(player.slot(), player.hash(), true);
+            player = new Player(player.slot(), player.hash(), true, player.subject(), player.username());
             if (repository.players(match.id()).stream().filter(Player::ready).count() == 2) {
                 Instant start = now.plusSeconds(5);
                 Instant end = start.plus(match.durationMinutes(), ChronoUnit.MINUTES);
@@ -129,9 +158,9 @@ public class ChallengeService {
     }
 
     @Transactional
-    public Exit exit(String code, String token) {
+    public Exit exit(String code, Participant participant) {
         Match match = lock(code);
-        Player player = authenticate(repository.players(match.id()), token);
+        Player player = authenticate(repository.players(match.id()), participant);
         Instant now = now();
         Phase phase = phase(match, now);
         if (phase == Phase.CANCELLED || phase == Phase.FINISHED) return new Exit(null, now);
@@ -140,9 +169,9 @@ public class ChallengeService {
     }
 
     @Transactional
-    public State resume(String code, String token) {
+    public State resume(String code, Participant participant) {
         Match match = lock(code);
-        Player player = authenticate(repository.players(match.id()), token);
+        Player player = authenticate(repository.players(match.id()), participant);
         Instant now = now();
         if (phase(match, now) != Phase.CANCELLED && phase(match, now) != Phase.FINISHED) {
             repository.clearAway(match.id(), player.slot());
@@ -151,9 +180,9 @@ public class ChallengeService {
     }
 
     @Transactional
-    public AttemptResult attempt(String code, String token, int position, Attempt request) {
+    public AttemptResult attempt(String code, Participant participant, int position, Attempt request) {
         Match match = lock(code);
-        Player player = authenticate(repository.players(match.id()), token);
+        Player player = authenticate(repository.players(match.id()), participant);
         if (request.attemptId() == null || request.version() == null || request.version() < 1 || position < 1) {
             throw new ResponseStatusException(BAD_REQUEST, "Provide an attempt ID, position, and puzzle version.");
         }
@@ -211,7 +240,7 @@ public class ChallengeService {
         }
         return new State(match.code(), phase, now, match.start(), match.end(), match.difficulty(), match.durationMinutes(),
             player.ready(), friend.isPresent(),
-            friend.map(Player::ready).orElse(false), position, packSize, puzzle, results);
+            friend.map(Player::ready).orElse(false), position, packSize, puzzle, results, friend.map(Player::username).orElse(null));
     }
 
     private Match lock(String code) {
@@ -242,10 +271,15 @@ public class ChallengeService {
         return Phase.FINISHED;
     }
 
-    private Player authenticate(List<Player> players, String token) {
+    private Player authenticate(List<Player> players, Participant participant) {
+        if (participant.subject() != null) {
+            return players.stream().filter(player -> participant.subject().equals(player.subject())).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Match not found."));
+        }
+        String token = participant.token();
         if (token != null && token.length() == 43) {
             String tokenHash = hash(token);
-            return players.stream().filter(player -> matches(player, tokenHash)).findFirst()
+            return players.stream().filter(player -> player.subject() == null && matches(player, tokenHash)).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, "Invalid participant token."));
         }
         throw new ResponseStatusException(UNAUTHORIZED, "A participant token is required.");

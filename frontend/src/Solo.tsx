@@ -223,7 +223,6 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
           setNow(Date.now());
         }}>Resume friend match</a>}
       <div className="menu section-gap">
-        {import.meta.env.VITE_GOOGLE_CLIENT_ID && <Tile title="Your profile" subtitle="Sign in with Google" symbol="@" action={() => location.assign('/account')} disabled={busy}/>}
         <Tile title="Quick Play" subtitle="Three puzzles · No timer" symbol="{ }" action={() => begin()} disabled={busy}/>
         <Tile title="Play a Friend" subtitle="Choose a difficulty and time limit" symbol="⇄" action={() => go('friend')} disabled={busy}/>
         <Tile title="Browse puzzles" subtitle="Pick an Easy, Medium, or Hard puzzle" symbol="▦" action={() => loadCatalog('library')} disabled={busy}/>

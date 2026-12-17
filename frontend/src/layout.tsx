@@ -1,15 +1,33 @@
-import { useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { api, ApiError, readGoogleCredential, storeGoogleCredential } from './api';
+import type { PlayerProfile } from './api';
 
 export type View = 'home' | 'menu' | 'topics' | 'library' | 'friend' | 'progress' | 'play' | 'results';
 
-export function Shell({ view, children, bar, go, exitLabel, exitMessage, matchStatus }: {
+export function Shell({ view, children, bar, go, exitLabel, exitMessage, matchStatus, accountLabel }: {
   view: View | 'challenge'; children: ReactNode; bar?: ReactNode; go: (view: View) => void; exitLabel?: string;
-  exitMessage?: string; matchStatus?: ReactNode;
+  exitMessage?: string; matchStatus?: ReactNode; accountLabel?: string | null;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const destination = useRef<View>('home');
   const dialogId = useId();
+  const [verifiedLabel, setVerifiedLabel] = useState<string>();
+  const accountPage = accountLabel !== undefined;
+  useEffect(() => {
+    if (accountPage || exitLabel || !import.meta.env.VITE_GOOGLE_CLIENT_ID) return;
+    const token = readGoogleCredential();
+    if (!token) return;
+    let active = true;
+    api<{ profile: PlayerProfile | null }>('/me', 'GET', undefined, token).then(({ profile }) => {
+      if (active) setVerifiedLabel(profile ? `@${profile.username}` : 'Finish setup');
+    }).catch(error => {
+      if (active && error instanceof ApiError && error.status === 401 && readGoogleCredential() === token) {
+        storeGoogleCredential('');
+      }
+    });
+    return () => { active = false; };
+  }, [accountPage, exitLabel]);
   const active = view === 'home' || view === 'progress' ? view : view === 'challenge' ? null : 'menu';
 
   function navigate(next: View) {
@@ -25,7 +43,11 @@ export function Shell({ view, children, bar, go, exitLabel, exitMessage, matchSt
     <header>
       <button className="brand" onClick={() => navigate('home')}><span className="brand-mark" aria-hidden="true">{'{·}'}</span>CP Puzzles</button>
       {exitLabel ? <button className="secondary exit-play" onClick={() => navigate('home')}>{exitLabel}</button>
-        : <span className="guest">Guest</span>}
+        : accountPage
+          ? accountLabel && <span className="account-link">{accountLabel}</span>
+          : import.meta.env.VITE_GOOGLE_CLIENT_ID
+            ? <a className="secondary account-link" href="/account">{verifiedLabel ?? 'Sign in'}</a>
+            : <span className="guest">Guest</span>}
     </header>
     {matchStatus && <div className="match-status">{matchStatus}</div>}
     <main>{children}</main>

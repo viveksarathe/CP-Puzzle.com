@@ -110,6 +110,25 @@ export function save(key: string, value: unknown) {
 
 export const resumeWindowMs = 3 * 60 * 1000;
 
+export interface PlayerProfile {
+  username: string;
+  displayName: string;
+}
+
+const googleSessionKey = 'cp-puzzles:google-credential';
+
+export function readGoogleCredential() {
+  try { return sessionStorage.getItem(googleSessionKey) ?? ''; }
+  catch { return ''; }
+}
+
+export function storeGoogleCredential(token: string) {
+  try {
+    if (token) sessionStorage.setItem(googleSessionKey, token);
+    else sessionStorage.removeItem(googleSessionKey);
+  } catch { /* Sign-in still works in memory when browser storage is unavailable. */ }
+}
+
 export function emptyPlan(puzzle: Puzzle): Plan {
   return puzzle.type === 'PROVE_OR_BREAK'
     ? { verdict: '', evidenceId: '' }

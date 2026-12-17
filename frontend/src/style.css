@@ -165,3 +165,51 @@ button:disabled:not(.icon) { opacity: .72; }
   header, main, .match-status { padding-inline: clamp(20px, 4vw, 32px); }
   .statement { max-width: 68ch; }
 }
+
+.account-link {
+  min-width: 0;
+  max-width: 50%;
+  overflow-wrap: anywhere;
+  font-size: .875rem;
+  color: var(--lime);
+}
+a.account-link { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.profile-page { display: grid; gap: 14px; max-width: 520px; margin-inline: auto; }
+.profile-page > button { justify-self: start; }
+.profile-card {
+  min-width: 0;
+  padding: clamp(14px, 4vw, 22px);
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+}
+.profile-identity { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 46px;
+  height: 46px;
+  border-radius: 10px;
+  background: #263323;
+  color: var(--lime);
+  font: 800 1.25rem var(--mono);
+}
+.profile-name { min-width: 0; flex: 1 1 110px; overflow-wrap: anywhere; }
+.profile-name p, .profile-form p { color: var(--muted); font-size: .875rem; }
+.profile-rating { padding: 3px 8px; border: 1px solid var(--edge); border-radius: 6px; font-size: .875rem; }
+.profile-public-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; color: var(--lime); }
+.profile-form { display: grid; gap: 9px; }
+.profile-form label { font-weight: 700; }
+.profile-form input {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--shell);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+.profile-form input:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.profile-form button { min-height: 44px; justify-self: start; }

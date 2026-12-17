@@ -17,7 +17,8 @@ final class AccountSessionFilter extends OncePerRequestFilter {
 
     AccountSessionFilter(AccountSessions sessions, String origin) {
         this.sessions = sessions;
-        this.origin = origin;
+        // Browser Origin headers omit the trailing slash, even when WEB_ORIGIN includes one.
+        this.origin = origin.strip().replaceFirst("/+$", "");
     }
 
     @Override

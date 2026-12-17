@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, api, emptyPlan, errorText, matchDifficultyLabels, read, readGoogleCredential, save } from './api';
 import type { Attempt, Entry, Feedback, Match, Plan, Puzzle, Verdict } from './api';
-import { Shell } from './layout';
+import { FeedbackLink, Shell } from './layout';
 import type { View } from './layout';
 import { PuzzleView, SolutionDetails, SubmitBar, VoteControls } from './PuzzleView';
 
@@ -322,6 +322,7 @@ export function Challenge({ code, accountMatch }: {code: string; accountMatch: b
         })}>Rematch</a>
         <button className="secondary" onClick={() => leave('home')}>Back to home</button>
       </div>
+      <FeedbackLink/>
     </>}
   </Shell>;
 }

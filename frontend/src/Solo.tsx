@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, emptyPlan, errorText, matchDifficultyLabels, read, resumeWindowMs, save } from './api';
 import type { Entry, Feedback, MatchDifficulty, MatchDuration, Plan, Puzzle, Solution, Summary } from './api';
-import { Shell, Tile } from './layout';
+import { FeedbackLink, Shell, Tile } from './layout';
 import type { View } from './layout';
 import { PuzzleView, SubmitBar } from './PuzzleView';
 import { FriendInvites } from './FriendInvites';
@@ -236,6 +236,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
         <Tile title="Browse puzzles" subtitle="Pick an Easy, Medium, or Hard puzzle" symbol="▦" action={() => loadCatalog('library')} disabled={busy}/>
         <Tile title="Practice by topic" subtitle="Pick one puzzle to work through" symbol="▤" action={() => loadCatalog('topics')} disabled={busy}/>
       </div>
+      <FeedbackLink/>
     </>}
     {view === 'friend' && <>
       <h1 tabIndex={-1}>Play a Friend</h1>
@@ -324,6 +325,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
         <button className="primary" disabled={busy} onClick={() => go('menu')}>New round</button>
         <button className="secondary" disabled={busy} onClick={() => go('friend')}>Play a Friend</button>
       </div>
+      <FeedbackLink/>
     </>}
   </Shell>;
 }

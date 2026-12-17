@@ -219,3 +219,7 @@ a.account-link { display: inline-flex; align-items: center; min-height: 44px; te
 .friend-invite-panel .lede { margin: 0; }
 .friend-invite-panel .actions { align-items: center; }
 .friend-invite-panel a.primary, .section-gap.actions a.primary { text-decoration: none; }
+
+.feedback-contact { margin-top: 12px; font-size: .875rem; }
+.feedback-contact a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
+.feedback-contact a:hover { color: var(--lime); }

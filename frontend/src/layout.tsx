@@ -74,6 +74,12 @@ export function Shell({ view, children, bar, go, exitLabel, exitMessage, matchSt
   </div>;
 }
 
+export function FeedbackLink() {
+  return <p className="feedback-contact">
+    <a href="mailto:senv9098@gmail.com?subject=CP%20Puzzles%20feedback">Email feedback</a>
+  </p>;
+}
+
 export function Tile({ title, subtitle, symbol, action, pressed, disabled }: {
   title: string; subtitle: string; symbol: string; action: () => void; pressed?: boolean; disabled?: boolean;
 }) {

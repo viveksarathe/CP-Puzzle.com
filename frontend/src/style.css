@@ -22,6 +22,19 @@ main{padding:21px 20px 24px;flex:1;min-width:0}h1,h2,h3,p{margin:0}h1,h2,h3{font
 }
 .home-intro h1:focus { outline: none; }
 .home-intro p { max-width: 32ch; margin-top: 11px; color: #e0e8d8; }
+.home-daily {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 1px solid #657853;
+  border-radius: 12px;
+  background: #333d2b;
+}
+.home-daily p, .daily-edition { color: var(--muted); font-size: .875rem; }
+.home-daily button { margin-top: 3px; }
+.daily-edition { margin-bottom: 8px; }
+.daily-share-status { margin-top: 6px; overflow-wrap: anywhere; }
 .home-pipeline {
   display: flex;
   flex-wrap: wrap;

@@ -6,6 +6,8 @@ import type { View } from './layout';
 import { PuzzleView, SubmitBar } from './PuzzleView';
 import { FriendInvites } from './FriendInvites';
 import { InstallApp } from './InstallApp';
+import { DailyPlay } from './DailyPlay';
+import { dailyDraft, dailyUrl, solvesThisWeek, useToday } from './daily';
 
 type Outcome = 'first' | 'retry' | 'revealed';
 interface Round {
@@ -38,6 +40,12 @@ function randomOrder<T>(items: T[]): T[] {
 }
 
 export function Solo({ initialView, initialPuzzle }: {initialView: View; initialPuzzle: string | null}) {
+  const [activeDaily, setActiveDaily] = useState<{ date?: string } | null>(() => {
+    const params = new URLSearchParams(location.search);
+    const date = params.get('daily');
+    if (date !== null) return { date };
+    return params.get('view') === 'daily' ? {} : null;
+  });
   const [progress, setProgress] = useState(() => read('progress', emptyProgress));
   const [puzzleResumeUntil, setPuzzleResumeUntil] = useState(() => read('puzzle-resume-until', 0));
   const [matchResume] = useState(() => read<{code: string; until: number; accountMatch?: boolean} | null>('match-resume', null));
@@ -65,6 +73,8 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
   const puzzle = round?.pack[round.index];
   const canResumePuzzle = Boolean(puzzle && puzzleResumeUntil > now);
   const canResumeMatch = matchResume && matchResume.until > now;
+  const { today, unavailable: dailyUnavailable, retry: retryDaily } = useToday(!activeDaily &&
+    (view === 'home' || view === 'progress'));
 
   useEffect(() => {
     const deadlines = [puzzleResumeUntil, matchResume?.until ?? 0].filter(deadline => deadline > now);
@@ -82,7 +92,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
   useEffect(() => {
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
-  }, [view, puzzle?.id]);
+  }, [view, puzzle?.id, activeDaily]);
 
   function update(next: Progress) {
     save('progress', next);
@@ -138,6 +148,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
   }
 
   useEffect(() => {
+    if (activeDaily) return;
     if (initialPuzzle) openPuzzle(initialPuzzle);
     else if (initialView === 'library' || initialView === 'topics') loadCatalog(initialView);
   }, []);
@@ -214,6 +225,13 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
     if (finished) setView('results');
   }
 
+  if (activeDaily) return <DailyPlay date={activeDaily.date} go={next => {
+    window.history.replaceState(null, '', next === 'home' ? '/' : '/?' + new URLSearchParams({ view: next }));
+    setActiveDaily(null);
+    go(next);
+  }}/>;
+
+  const todayDraft = today && dailyDraft(today.date);
   const actions = view === 'play' && puzzle && round && (round.outcome
     ? <button className="primary" onClick={advance}>{round.index === round.pack.length - 1 ? 'View results' : 'Next puzzle'}</button>
     : <SubmitBar plan={round.plan} busy={busy} clear={() => edit({ blockIds: [] })} submit={submit}/>);
@@ -237,6 +255,20 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
           <span><strong>Resume puzzle</strong><small>{puzzle?.title}</small></span><span aria-hidden="true">→</span>
         </button>}
       </section>}
+      <section className="home-daily" aria-labelledby="home-daily-title">
+        <h2 id="home-daily-title">Daily Puzzle</h2>
+        {today ? <>
+          <p>{today.puzzle.title} · {today.puzzle.difficulty}</p>
+          <button className="primary" type="button" disabled={busy} onClick={() => {
+            window.history.replaceState(null, '', dailyUrl(today.date));
+            setActiveDaily({ date: today.date });
+          }}>
+            {todayDraft?.result ? 'View result' : todayDraft ? 'Continue puzzle' : 'Play today’s puzzle'}
+          </button>
+        </> : dailyUnavailable
+          ? <button className="secondary" onClick={retryDaily}>Retry loading Daily Puzzle</button>
+          : <p role="status">Loading today’s puzzle…</p>}
+      </section>
       <section className="home-hero">
         <div className="home-intro">
           <h1 tabIndex={-1}>Build the<br/> solution.</h1>
@@ -353,6 +385,13 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
     </>}
     {view === 'progress' && <>
       <h1 tabIndex={-1}>Your progress</h1><p className="lede">Practice on this device.</p>
+      <div className="progress-card">
+        {today && <strong>{solvesThisWeek(today.currentDate)}</strong>}
+        Daily puzzles solved this week
+        {!today && (dailyUnavailable
+          ? <div className="actions"><button className="secondary" onClick={retryDaily}>Retry</button></div>
+          : <p role="status">Loading this week’s progress…</p>)}
+      </div>
       <div className="progress-card"><strong>{progress.solved}</strong>Puzzles solved</div>
       <div className="progress-card"><strong>{progress.first}</strong>Solved on first try</div>
       <div className="progress-card"><strong>{progress.rounds}</strong>Rounds completed</div>

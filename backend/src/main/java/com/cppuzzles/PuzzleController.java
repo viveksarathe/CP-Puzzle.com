@@ -2,6 +2,7 @@ package com.cppuzzles;
 
 import static com.cppuzzles.PuzzleModels.*;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -11,14 +12,21 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/puzzles")
 public class PuzzleController {
     private final PuzzleService puzzles;
+    private final DailyPuzzles daily;
 
-    PuzzleController(PuzzleService puzzles) {
+    PuzzleController(PuzzleService puzzles, DailyPuzzles daily) {
         this.puzzles = puzzles;
+        this.daily = daily;
     }
 
     @GetMapping
     List<Summary> list(@RequestParam(required = false) String topic, @RequestParam(required = false) Type type) {
         return puzzles.list(topic, type);
+    }
+
+    @GetMapping("/daily")
+    DailyPuzzles.Edition daily(@RequestParam(required = false) String date) {
+        return daily.edition(date, Instant.now());
     }
 
     @GetMapping("/{id}")

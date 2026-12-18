@@ -353,3 +353,9 @@ a.account-link { display: inline-flex; align-items: center; min-height: 44px; te
 .feedback-contact { margin-top: 12px; font-size: .875rem; }
 .feedback-contact a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
 .feedback-contact a:hover { color: var(--lime); }
+.home-utilities .feedback-contact { margin-top: 8px; text-align: center; }
+.home-utilities .feedback-contact a {
+  padding-inline: 12px;
+  text-underline-offset: .2em;
+  text-decoration-color: #c4bdb380;
+}

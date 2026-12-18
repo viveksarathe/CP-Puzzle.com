@@ -270,8 +270,10 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
         </div>
       </section>
     </>}
-    <InstallApp onHome={view === 'home'}/>
-    {view === 'home' && <FeedbackLink/>}
+    <div className="home-utilities" hidden={view !== 'home'}>
+      <InstallApp onHome={view === 'home'}/>
+      {view === 'home' && <FeedbackLink/>}
+    </div>
     {view === 'friend' && <>
       <h1 tabIndex={-1}>Play a Friend</h1>
       <p className="lede">Both players get the same puzzles and time limit. Puzzles either player has already solved are skipped.</p>

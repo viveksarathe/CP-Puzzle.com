@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, completePlan, errorText, guestId, read, save } from './api';
 import { PuzzleInputDiagram } from './PuzzleInputDiagram';
+import puzzleIllustrations from './puzzleIllustrations.json';
 import type { Block, Choice, Feedback, Plan, Puzzle, Solution, Vote } from './api';
 import { languages, translatedCode } from './blockCode';
 import type { CodeLanguage } from './blockCode';
@@ -81,6 +82,20 @@ function CaseDetails({ feedback }: {feedback: Feedback}) {
   </div>}</>;
 }
 
+const illustrations: Readonly<Record<string, { caption: string; alt: string } | undefined>> = puzzleIllustrations;
+
+function PuzzleIllustration({ puzzle, caption, alt }: {
+  puzzle: Puzzle; caption: string; alt: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  return <figure className="puzzle-illustration">
+    {failed ? <p className="illustration-fallback">{alt}</p> : <img
+      src={`${import.meta.env.BASE_URL}puzzle-illustrations/${puzzle.id}-v${puzzle.version}.webp`}
+      width={560} height={232} alt={alt} decoding="async" onError={() => setFailed(true)}/>}
+    <figcaption>{caption}</figcaption>
+  </figure>;
+}
+
 export function SolutionDetails({ solution, puzzle }: {solution: Solution; puzzle?: Puzzle}) {
   return <div className="solution">
     <p>{solution.explanation}</p>
@@ -103,6 +118,9 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
   const examples = puzzle.examples ?? (puzzle.input && puzzle.output
     ? [{ input: puzzle.input, output: puzzle.output, explanation: '' }]
     : []);
+  const easy = puzzle.difficulty.toLowerCase() === 'easy';
+  const illustrationKey = `${puzzle.id}:${puzzle.version}`;
+  const illustration = illustrations[illustrationKey];
   const blockIds = 'blockIds' in plan ? plan.blockIds : [];
   const findBlock = (id: string) => puzzle.blocks?.find(block => block.id === id);
   const startingPlan = puzzle.type === 'REPAIR' ? puzzle.initialPlan : undefined;
@@ -182,28 +200,49 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
     </div>
     <section role="tabpanel" id={`${panelId}-problem`} aria-labelledby={`${panelId}-tab-problem`}
       hidden={panel !== 'problem'} tabIndex={0}>
+      {illustration && panel === 'problem' &&
+        <PuzzleIllustration key={illustrationKey} puzzle={puzzle} {...illustration}/>}
+      {easy && <h2>Problem statement</h2>}
       {puzzle.statement.split('\n\n').map((paragraph, index) =>
         <p className="statement" key={index}>{paragraph}</p>)}
       {puzzle.claim && <blockquote>{puzzle.claim}</blockquote>}
-      {examples[0] && <PuzzleInputDiagram puzzle={puzzle} input={examples[0].input}/>}
-      {(examples.length > 0 || puzzle.constraints) && <details className="problem-examples">
-        <summary>
-          {examples.length === 0 ? 'Constraints' :
-            `${examples.length === 1 ? 'Example' : 'Examples'}${puzzle.constraints ? ' and constraints' : ''}`}
-          <span aria-hidden="true"/>
-        </summary>
-        {examples.map((example, index) => <div className="example" key={index}>
-          {examples.length > 1 && <h3>Example {index + 1}</h3>}
-          <p>Input <code>{example.input}</code></p>
-          <p>Expected <code>{example.output}</code></p>
-          {example.explanation && <p>{example.explanation}</p>}
-        </div>)}
-        {puzzle.constraints && <p className="example">{puzzle.constraints}</p>}
+      {easy ? <>
+        {puzzle.constraints && <section className="problem-section">
+          <h2>Constraints</h2>
+          <p>{puzzle.constraints}</p>
+        </section>}
+        {examples.length > 0 && <section className="problem-section">
+          <h2>Examples</h2>
+          {examples.map((example, index) => <div className="example easy-example" key={index}>
+            <h3>Example {index + 1}</h3>
+            <dl>
+              <dt>Input</dt><dd><code>{example.input}</code></dd>
+              <dt>Output</dt><dd><code>{example.output}</code></dd>
+              {example.explanation && <><dt>Explanation</dt><dd>{example.explanation}</dd></>}
+            </dl>
+          </div>)}
+        </section>}
+      </> : <>
+        {examples[0] && <PuzzleInputDiagram puzzle={puzzle} input={examples[0].input}/>}
+        {(examples.length > 0 || puzzle.constraints) && <details className="problem-examples">
+          <summary>
+            {examples.length === 0 ? 'Constraints' :
+              `${examples.length === 1 ? 'Example' : 'Examples'}${puzzle.constraints ? ' and constraints' : ''}`}
+            <span aria-hidden="true"/>
+          </summary>
+          {examples.map((example, index) => <div className="example" key={index}>
+            {examples.length > 1 && <h3>Example {index + 1}</h3>}
+            <p>Input <code>{example.input}</code></p>
+            <p>Expected <code>{example.output}</code></p>
+            {example.explanation && <p>{example.explanation}</p>}
+          </div>)}
+          {puzzle.constraints && <p className="example">{puzzle.constraints}</p>}
+        </details>}
+      </>}
+      {puzzle.startingFeedback && <details className="starting-case">
+        <summary>Why the starting plan fails</summary>
+        <CaseDetails feedback={puzzle.startingFeedback}/>
       </details>}
-    {puzzle.startingFeedback && <details className="starting-case">
-      <summary>Why the starting plan fails</summary>
-      <CaseDetails feedback={puzzle.startingFeedback}/>
-    </details>}
     </section>
     <section role="tabpanel" id={`${panelId}-build`} aria-labelledby={`${panelId}-tab-build`}
       hidden={panel !== 'build'} tabIndex={0}>

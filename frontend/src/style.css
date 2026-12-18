@@ -142,6 +142,24 @@ button:disabled:not(.icon) { opacity: .72; }
   min-height: 31px; padding-inline: 6px; border: 1px solid #647c53; border-radius: 6px; background: #374831;
   color: var(--text); font: 650 .85rem/1.3 var(--mono); }
 .input-diagram-separator { color: var(--lime); }
+.puzzle-illustration {
+  margin: 0 0 18px;
+  background: #262d23;
+  border: 1px solid #58684a;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.puzzle-illustration img { display: block; width: 100%; height: auto; }
+.puzzle-illustration figcaption, .illustration-fallback { padding: 8px 11px; font-size: .875rem; }
+.puzzle-illustration figcaption { color: #dce9d3; border-top: 1px solid #58684a; }
+.problem-section { margin-top: 18px; }
+.problem-section h2 { margin-bottom: 8px; }
+.problem-section p, .easy-example dd { overflow-wrap: anywhere; }
+.easy-example + .easy-example { margin-top: 8px; }
+.easy-example dl { margin: 8px 0 0; font-size: .875rem; }
+.easy-example dt { color: var(--text); font-weight: 700; }
+.easy-example dd { margin: 1px 0 6px; color: var(--muted); }
+.easy-example dd:last-child { margin-bottom: 0; }
 .problem-examples { margin-top: 16px; border: 1px solid #657853; border-radius: 10px; background: var(--surface); }
 .problem-examples summary {
   display: flex;

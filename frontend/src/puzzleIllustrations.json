@@ -1,0 +1,142 @@
+{
+  "freezing-readings:1": {
+    "caption": "Only temperatures strictly below zero count.",
+    "alt": "A temperature line highlights −3, −2, and −1. Zero is at the boundary on the warmer side."
+  },
+  "robot-distance:1": {
+    "caption": "The robot takes three steps right, then two left. Both moves add to the distance traveled.",
+    "alt": "On a number line, the +3 arrow goes from 0 to 3 and the −2 arrow goes from 3 back to 1."
+  },
+  "first-passing-score:1": {
+    "caption": "Read in submission order. A score equal to the cutoff passes.",
+    "alt": "Scores 3, 8, and 6 arrive in that order. The cutoff is 6, so 8 passes before 6."
+  },
+  "last-bus:1": {
+    "caption": "Timetable entries can arrive out of time order.",
+    "alt": "The first bus entry is farthest right on the time line. The second is earliest and the third is between them."
+  },
+  "reversing-the-scores:1": {
+    "caption": "Reversing reads the same entries from the opposite end.",
+    "alt": "The scores 4, 7, 2 appear above the reversed order 2, 7, 4."
+  },
+  "even-number-total:1": {
+    "caption": "Negative even integers are included in the sum.",
+    "alt": "In the list −4, 3, 2, the even values −4 and 2 are highlighted."
+  },
+  "rising-steps:1": {
+    "caption": "Compare neighbors. A tie does not count as a rise.",
+    "alt": "The step from 2 to 5 rises. The next step from 5 to 5 stays level."
+  },
+  "cap-sensor-readings:1": {
+    "caption": "A reading above the cap is lowered to 10. Lower readings stay as they are.",
+    "alt": "A bar for 6 stops below the cap line. A reading of 13 is reduced to the cap of 10."
+  },
+  "odd-positions:1": {
+    "caption": "A value must be positive and in an odd-numbered position.",
+    "alt": "Positions 1 and 3 are odd. Position 1 contains zero and position 3 contains positive 4."
+  },
+  "distinct-lockers:1": {
+    "caption": "Multiple openings of one locker still refer to a single locker ID.",
+    "alt": "Locker 12 has two opening marks, locker 16 has none, and locker 21 has one."
+  },
+  "lonely-labels:1": {
+    "caption": "A label repeats even when its copies are separated.",
+    "alt": "Two 9s flank a single 3. The 9s are linked as repeats, and 3 appears once."
+  },
+  "zero-sum-pair-labels:1": {
+    "caption": "A positive label can pair with its negative counterpart.",
+    "alt": "The number line links −2 and +2, which are equally far from zero on opposite sides."
+  },
+  "third-place-score:1": {
+    "caption": "Equal scores still occupy separate places in the ranked list.",
+    "alt": "The two scores of 8 occupy places 1 and 2, followed by 5 and 2."
+  },
+  "smallest-distinct-gap:1": {
+    "caption": "The gap between two values is their distance on the number line.",
+    "alt": "A bracket spans three equal steps from 0 to 3."
+  },
+  "first-at-least-seven:1": {
+    "caption": "A threshold can be met even when the exact value 7 is absent. Indices start at zero.",
+    "alt": "The sorted list 4, 6, 8, 8 has indices 0 through 3. Both 8s meet the threshold."
+  },
+  "count-sorted-fives:1": {
+    "caption": "Fives appear together in a sorted list, and each occurrence counts.",
+    "alt": "A bracket encloses the three separate 5 entries between 4 and 9."
+  },
+  "count-ascii-digits:1": {
+    "caption": "A ticket can contain digits alongside letters and punctuation.",
+    "alt": "In Q4!8, the characters 4 and 8 are highlighted as digits."
+  },
+  "remove-spaces-only:1": {
+    "caption": "Only spaces are removed. The punctuation stays.",
+    "alt": "The label R space exclamation mark space 2 has both spaces marked for removal."
+  },
+  "casefold-signal:1": {
+    "caption": "Uppercase A and lowercase a both count in the signal.",
+    "alt": "The A and a in bA7a are highlighted. The b and 7 are not highlighted."
+  },
+  "compress-key-runs:1": {
+    "caption": "Only adjacent repeats belong to the same run.",
+    "alt": "The first two b characters of bbcb share a bracket. The last b starts a separate run."
+  },
+  "bit-zero-tags:1": {
+    "caption": "The least significant bit is the rightmost bit.",
+    "alt": "The binary forms of 6 and 9 are 110 and 1001. The highlighted rightmost bits are 0 and 1."
+  },
+  "set-bit-total:1": {
+    "caption": "Each 1 contributes once. Zero bits contribute nothing.",
+    "alt": "The binary digits 01011 have their three 1 bits highlighted, including the two adjacent ones."
+  },
+  "common-packet-divisor:1": {
+    "caption": "A common divisor splits both sizes into equal groups with nothing left over.",
+    "alt": "Eight units form two groups of four. Twelve units form three groups of four."
+  },
+  "included-ledger-prefix:1": {
+    "caption": "Only the first three positions can contribute.",
+    "alt": "A bracket covers 3, −2, and 7 in order, leaving the fourth entry, 4, outside."
+  },
+  "erase-with-backspace:1": {
+    "caption": "A backspace removes the most recent letter still on screen.",
+    "alt": "The screen starts with x and y. The backspace points to y, leaving x on the screen."
+  },
+  "average-even-claim:1": {
+    "caption": "The arithmetic mean lies halfway between the two numbers.",
+    "alt": "The mean of 4 and 8 is marked halfway between them at 6."
+  },
+  "xor-identical-pairs:1": {
+    "caption": "XOR compares corresponding bits one column at a time.",
+    "alt": "One column compares 1 with 1 and yields 0. The other compares 0 with 1 and yields 1."
+  },
+  "same-sum-lists:1": {
+    "caption": "Adding two entries gives a total that ignores their order.",
+    "alt": "The pairs 6 and 2, and 2 and 6, each sum to 8."
+  },
+  "last-index-claim:1": {
+    "caption": "Length counts entries. Zero-based indexing starts at 0.",
+    "alt": "A row of four cells has a length marker above and the indices 0, 1, 2, and 3 below."
+  },
+  "sorting-keeps-sum:1": {
+    "caption": "Sorting rearranges the entries in increasing order.",
+    "alt": "The list 3, 1, −1 is rearranged as −1, 1, 3, with matching values colored alike."
+  },
+  "queue-front-claim:1": {
+    "caption": "A queue adds and removes items at opposite ends.",
+    "alt": "The front of the queue is by K on the left, where items leave. The back is by R on the right, where items enter."
+  },
+  "stack-peek-claim:1": {
+    "caption": "Peeking reads the top item without removing it.",
+    "alt": "T sits on top of J and L. A Peek arrow points to T, which stays in the stack."
+  },
+  "alphabet-length-claim:1": {
+    "caption": "Anagrams use the same number of copies of each letter, even when their order differs.",
+    "alt": "Mop and pom both have three letters. Each contains one m, one o, and one p."
+  },
+  "neighbor-symmetry:1": {
+    "caption": "An undirected road can be traveled in either direction.",
+    "alt": "One road joins A and B, with arrows showing travel from A to B and from B to A."
+  },
+  "prefix-zero-claim:1": {
+    "caption": "A prefix of length k contains the first k entries.",
+    "alt": "P[0] is marked before the first entry. A bracket labeled P[2] covers 6 and −2."
+  }
+}

@@ -256,27 +256,18 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
           <span><strong>Resume puzzle</strong><small>{puzzle?.title}</small></span><span aria-hidden="true">→</span>
         </button>}
       </section>}
-      <section className="home-daily" aria-labelledby="home-daily-title">
-        <h2 id="home-daily-title">Daily Puzzle</h2>
-        {today ? <>
-          <p>{today.puzzle.title} · {today.puzzle.difficulty}</p>
-          <button className="primary" type="button" disabled={busy} onClick={() => {
-            window.history.replaceState(null, '', dailyUrl(today.date));
-            setActiveDaily({ date: today.date });
-          }}>
-            {todayDraft?.result ? 'View result' : todayDraft ? 'Continue puzzle' : 'Play today’s puzzle'}
-          </button>
-        </> : dailyUnavailable
-          ? <button className="secondary" onClick={retryDaily}>Retry loading Daily Puzzle</button>
-          : <p role="status">Loading today’s puzzle…</p>}
-      </section>
       <section className="home-hero">
         <div className="home-intro">
-          <h1 tabIndex={-1}>Build the<br/> solution.</h1>
-          <p>Pick the right functions and put them in order to solve a programming puzzle.</p>
+          <h1 tabIndex={-1}>Train your <span>code instinct.</span></h1>
+          <p>Think faster. Choose the right algorithm. Outsolve your friends.</p>
         </div>
-        <div className="home-pipeline" aria-hidden="true">
-          <code>sort()</code><span>→</span><code>pick()</code><span>→</span><code>count()</code>
+        <div className="home-pipeline" role="img"
+          aria-label="When searching a list, choose binary search if it is sorted or a linear scan if it is unsorted.">
+          <code className="home-pipeline-question">Sorted?</code>
+          <div className="home-pipeline-choices">
+            <div><span>Yes →</span><code>Binary search</code></div>
+            <div><span>No →</span><code>Linear scan</code></div>
+          </div>
         </div>
         <div className="home-quick">
           <button className="primary" type="button" onClick={() => begin()} disabled={busy}>
@@ -285,10 +276,25 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
           <small>3 puzzles · No timer</small>
         </div>
       </section>
+      <p className="home-brand-line">No laptop. No IDE. Just your brain.</p>
+      <section className="home-daily" aria-labelledby="home-daily-title">
+        <h2 id="home-daily-title">Daily Puzzle</h2>
+        {today ? <>
+          <p>{today.puzzle.title} · {today.puzzle.difficulty}</p>
+          <button className="secondary" type="button" disabled={busy} onClick={() => {
+            window.history.replaceState(null, '', dailyUrl(today.date));
+            setActiveDaily({ date: today.date });
+          }}>
+            {todayDraft?.result ? 'View result' : todayDraft ? 'Continue puzzle' : 'Take today’s challenge'}
+          </button>
+        </> : dailyUnavailable
+          ? <button className="secondary" onClick={retryDaily}>Retry loading Daily Puzzle</button>
+          : <p role="status">Loading today’s puzzle…</p>}
+      </section>
       <div className="home-social">
         <button className="home-friend" type="button" onClick={() => go('friend')} disabled={busy}>
           <span className="home-friend-icon" aria-hidden="true">⇄</span>
-          <span><strong>Play a Friend</strong><small>Race through puzzles in a timed 1v1</small></span>
+          <span><strong>Challenge a Friend</strong><small>Outthink your friends in real-time 1v1 duels.</small></span>
           <span aria-hidden="true">→</span>
         </button>
         <FriendInvites key="home"/>
@@ -310,7 +316,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
       {view === 'home' && <FeedbackLink/>}
     </div>
     {view === 'friend' && <>
-      <h1 tabIndex={-1}>Play a Friend</h1>
+      <h1 tabIndex={-1}>Challenge a Friend</h1>
       <p className="lede">Both players get the same puzzles and time limit. Puzzles either player has already solved are skipped.</p>
       <form onSubmit={event => { event.preventDefault(); createMatch(); }}>
         <fieldset className="options" disabled={busy}>
@@ -411,7 +417,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
       }</span></li>)}</ul>
       <div className="actions">
         <button className="primary" disabled={busy} onClick={() => go('menu')}>New round</button>
-        <button className="secondary" disabled={busy} onClick={() => go('friend')}>Play a Friend</button>
+        <button className="secondary" disabled={busy} onClick={() => go('friend')}>Challenge a Friend</button>
       </div>
       <FeedbackLink/>
     </>}

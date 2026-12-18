@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, completePlan, errorText, guestId, read, save } from './api';
+import { PuzzleInputDiagram } from './PuzzleInputDiagram';
 import type { Block, Choice, Feedback, Plan, Puzzle, Solution, Vote } from './api';
 import { languages, translatedCode } from './blockCode';
 import type { CodeLanguage } from './blockCode';
@@ -184,6 +185,7 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
       {puzzle.statement.split('\n\n').map((paragraph, index) =>
         <p className="statement" key={index}>{paragraph}</p>)}
       {puzzle.claim && <blockquote>{puzzle.claim}</blockquote>}
+      {examples[0] && <PuzzleInputDiagram puzzle={puzzle} input={examples[0].input}/>}
       {(examples.length > 0 || puzzle.constraints) && <details className="problem-examples">
         <summary>
           {examples.length === 0 ? 'Constraints' :

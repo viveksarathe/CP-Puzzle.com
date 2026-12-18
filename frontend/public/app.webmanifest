@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "CP Puzzles",
+  "short_name": "CP Puzzles",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#292724",
+  "theme_color": "#292724",
+  "icons": [
+    { "src": "/app-icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/app-icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/app-icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

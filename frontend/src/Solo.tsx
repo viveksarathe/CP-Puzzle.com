@@ -5,6 +5,7 @@ import { FeedbackLink, Shell, Tile } from './layout';
 import type { View } from './layout';
 import { PuzzleView, SubmitBar } from './PuzzleView';
 import { FriendInvites } from './FriendInvites';
+import { InstallApp } from './InstallApp';
 
 type Outcome = 'first' | 'retry' | 'revealed';
 interface Round {
@@ -268,8 +269,9 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
           </button>
         </div>
       </section>
-      <FeedbackLink/>
     </>}
+    <InstallApp onHome={view === 'home'}/>
+    {view === 'home' && <FeedbackLink/>}
     {view === 'friend' && <>
       <h1 tabIndex={-1}>Play a Friend</h1>
       <p className="lede">Both players get the same puzzles and time limit. Puzzles either player has already solved are skipped.</p>

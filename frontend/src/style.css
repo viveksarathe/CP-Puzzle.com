@@ -76,6 +76,9 @@ main{padding:21px 20px 24px;flex:1;min-width:0}h1,h2,h3,p{margin:0}h1,h2,h3{font
 .home-friend-icon { display: grid; place-items: center; min-height: 38px; border-radius: 8px; background: #483e29; color: #f2d38c; font-size: 1.2rem; }
 .home-friend > :last-child, .home-resume-action > :last-child { color: var(--lime); }
 .home-practice { margin-top: 20px; }
+.install-app { margin-top: 16px; }
+.install-app button { width: 100%; }
+.install-app p { margin-top: 8px; color: var(--muted); font-size: .875rem; }
 .home-practice h2 { margin-bottom: 8px; }
 .home-practice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .home-practice-grid button { min-height: 65px; padding-inline: clamp(9px, 3vw, 14px); }

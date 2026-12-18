@@ -237,12 +237,13 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
     : <SubmitBar plan={round.plan} busy={busy} clear={() => edit({ blockIds: [] })} submit={submit}/>);
 
   return <Shell view={view} go={go} bar={actions} exitLabel={view === 'play' && puzzle ? 'Exit puzzle' : undefined} exitView={puzzleExitView}
+    layout={view === 'home' ? 'home' : view === 'play' && puzzle ? 'workspace' : undefined}
     exitMessage="You have 3 minutes to resume this puzzle from Home.">
     {busy && view !== 'play' && <p className="notice" role="status">Contacting the server…</p>}
     {error && view !== 'play' && <p className="notice" role="alert">{error}</p>}
     {error && initialPuzzle && location.search && view === 'home' &&
       <button className="secondary" disabled={busy} onClick={() => openPuzzle(initialPuzzle)}>Retry loading puzzle</button>}
-    {view === 'home' && <>
+    {view === 'home' && <div className="home-layout">
       {(canResumeMatch || canResumePuzzle) && <section className="home-resume" aria-labelledby="home-resume-title">
         <h2 id="home-resume-title">Pick up where you left off</h2>
         {canResumeMatch &&
@@ -284,12 +285,14 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
           <small>3 puzzles · No timer</small>
         </div>
       </section>
-      <button className="home-friend" type="button" onClick={() => go('friend')} disabled={busy}>
-        <span className="home-friend-icon" aria-hidden="true">⇄</span>
-        <span><strong>Play a Friend</strong><small>Race through puzzles in a timed 1v1</small></span>
-        <span aria-hidden="true">→</span>
-      </button>
-      <FriendInvites key="home"/>
+      <div className="home-social">
+        <button className="home-friend" type="button" onClick={() => go('friend')} disabled={busy}>
+          <span className="home-friend-icon" aria-hidden="true">⇄</span>
+          <span><strong>Play a Friend</strong><small>Race through puzzles in a timed 1v1</small></span>
+          <span aria-hidden="true">→</span>
+        </button>
+        <FriendInvites key="home"/>
+      </div>
       <section className="home-practice" aria-labelledby="home-practice-title">
         <h2 id="home-practice-title">Practice</h2>
         <div className="home-practice-grid">
@@ -301,7 +304,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
           </button>
         </div>
       </section>
-    </>}
+    </div>}
     <div className="home-utilities" hidden={view !== 'home'}>
       <InstallApp onHome={view === 'home'}/>
       {view === 'home' && <FeedbackLink/>}

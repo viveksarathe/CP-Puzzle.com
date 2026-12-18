@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { api, completePlan, errorText, guestId, read, save } from './api';
 import { PuzzleInputDiagram } from './PuzzleInputDiagram';
 import puzzleIllustrations from './puzzleIllustrations.json';
@@ -108,12 +108,15 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
   locked, finished, friend, error, onRetry, onReveal }: EditorProps) {
   const [inspector, setInspector] = useState('');
   const [panel, setPanel] = useState<'problem' | 'build'>('problem');
+  const [desktop, setDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
   const panelId = useId();
+  const focusAfterResize = useRef<string>(null);
   const [language, setLanguage] = useState<CodeLanguage>(() => {
     const preferred = read<CodeLanguage>('code-language', 'C++');
     return languages.includes(preferred) ? preferred : 'C++';
   });
   const feedbackArea = useRef<HTMLElement>(null);
+  const focusedFeedback = useRef<Feedback | undefined>(undefined);
   const disabled = Boolean(busy || locked || finished);
   const examples = puzzle.examples ?? (puzzle.input && puzzle.output
     ? [{ input: puzzle.input, output: puzzle.output, explanation: '' }]
@@ -125,6 +128,31 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
   const findBlock = (id: string) => puzzle.blocks?.find(block => block.id === id);
   const startingPlan = puzzle.type === 'REPAIR' ? puzzle.initialPlan : undefined;
   const [reportStatus, setReportStatus] = useState({ busy: false, sent: false, error: '' });
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    function resize() {
+      const focused = document.activeElement;
+      for (const name of ['problem', 'build'] as const) {
+        const region = document.getElementById(`${panelId}-${name}`);
+        if (!query.matches && region?.contains(focused)) setPanel(name);
+        if (query.matches && focused?.id === `${panelId}-tab-${name}`) {
+          focusAfterResize.current = `${panelId}-${name}`;
+        }
+      }
+      setDesktop(query.matches);
+    }
+    query.addEventListener('change', resize);
+    resize();
+    return () => query.removeEventListener('change', resize);
+  }, [panelId]);
+
+  useLayoutEffect(() => {
+    if (desktop && focusAfterResize.current) {
+      document.getElementById(focusAfterResize.current)?.focus({ preventScroll: true });
+      focusAfterResize.current = null;
+    }
+  }, [desktop]);
 
   async function report() {
     if (!('blockIds' in plan)) return;
@@ -139,14 +167,20 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
 
   useEffect(() => {
     setReportStatus({ busy: false, sent: false, error: '' });
-    if (!feedback) return;
-    setPanel('build');
-    const frame = requestAnimationFrame(() => {
-      feedbackArea.current?.focus({ preventScroll: true });
-      feedbackArea.current?.scrollIntoView({ block: 'nearest' });
-    });
-    return () => cancelAnimationFrame(frame);
+    if (feedback) setPanel('build');
   }, [feedback]);
+
+  useLayoutEffect(() => {
+    if (!feedback) {
+      focusedFeedback.current = undefined;
+      return;
+    }
+    const area = feedbackArea.current;
+    if (!area || (!desktop && panel !== 'build') || focusedFeedback.current === feedback) return;
+    focusedFeedback.current = feedback;
+    area.focus({ preventScroll: true });
+    area.scrollIntoView({ block: 'nearest' });
+  }, [desktop, feedback, panel]);
 
   useEffect(() => {
     if (error) setPanel('build');
@@ -184,7 +218,7 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
         {!friend && <span className="round-meta">Puzzle {position} of {total}</span>}</div>
       <h1 tabIndex={-1}>{puzzle.title}</h1>
     </section>
-    <div className="puzzle-tabs" role="tablist" aria-label="Puzzle view">
+    {!desktop && <div className="puzzle-tabs" role="tablist" aria-label="Puzzle view">
       {(['problem', 'build'] as const).map(tab => <button type="button" role="tab" key={tab}
         id={`${panelId}-tab-${tab}`} aria-controls={`${panelId}-${tab}`}
         aria-selected={panel === tab} tabIndex={panel === tab ? 0 : -1}
@@ -197,10 +231,12 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
           showPanel(next);
           document.getElementById(`${panelId}-tab-${next}`)?.focus({ preventScroll: true });
         }}>{tab === 'problem' ? 'Problem' : 'Build'}</button>)}
-    </div>
-    <section role="tabpanel" id={`${panelId}-problem`} aria-labelledby={`${panelId}-tab-problem`}
-      hidden={panel !== 'problem'} tabIndex={0}>
-      {illustration && panel === 'problem' &&
+    </div>}
+    <div className="puzzle-workspace">
+    <section className="puzzle-pane" role={desktop ? 'region' : 'tabpanel'} id={`${panelId}-problem`}
+      aria-labelledby={`${panelId}-${desktop ? 'heading' : 'tab'}-problem`} hidden={!desktop && panel !== 'problem'} tabIndex={0}>
+      {desktop && <h2 className="puzzle-pane-heading" id={`${panelId}-heading-problem`}>Problem</h2>}
+      {illustration && (desktop || panel === 'problem') &&
         <PuzzleIllustration key={illustrationKey} puzzle={puzzle} {...illustration}/>}
       {easy && <h2>Problem statement</h2>}
       {puzzle.statement.split('\n\n').map((paragraph, index) =>
@@ -244,8 +280,9 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
         <CaseDetails feedback={puzzle.startingFeedback}/>
       </details>}
     </section>
-    <section role="tabpanel" id={`${panelId}-build`} aria-labelledby={`${panelId}-tab-build`}
-      hidden={panel !== 'build'} tabIndex={0}>
+    <section className="puzzle-pane puzzle-build-pane" role={desktop ? 'region' : 'tabpanel'} id={`${panelId}-build`}
+      aria-labelledby={`${panelId}-${desktop ? 'heading' : 'tab'}-build`} hidden={!desktop && panel !== 'build'} tabIndex={0}>
+    {desktop && <h2 className="puzzle-pane-heading" id={`${panelId}-heading-build`}>Build</h2>}
     {puzzle.blocks?.length ? <label className="code-language">
       <span>Code language</span>
       <select value={language} onChange={event => {
@@ -324,6 +361,7 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
       })}</div>
     </section>}
     </section>
+    </div>
   </>;
 }
 

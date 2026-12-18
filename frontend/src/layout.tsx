@@ -5,9 +5,10 @@ import type { PlayerProfile } from './api';
 
 export type View = 'home' | 'menu' | 'topics' | 'library' | 'friend' | 'progress' | 'play' | 'results';
 
-export function Shell({ view, children, bar, go, exitLabel, exitView = 'home', exitMessage, matchStatus, accountLabel }: {
+export function Shell({ view, children, bar, go, exitLabel, exitView = 'home', exitMessage, matchStatus, accountLabel, layout }: {
   view: View | 'challenge'; children: ReactNode; bar?: ReactNode; go: (view: View) => void; exitLabel?: string;
   exitView?: View; exitMessage?: string; matchStatus?: ReactNode; accountLabel?: string | null;
+  layout?: 'home' | 'workspace';
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const destination = useRef<View>('home');
@@ -33,9 +34,17 @@ export function Shell({ view, children, bar, go, exitLabel, exitView = 'home', e
     if (!dialog.current.open) dialog.current.showModal();
   }
 
-  return <div className={matchStatus ? 'shell has-match-status' : 'shell'}>
+  const navigation = (className: string) => <nav className={`nav ${className}`} aria-label="Main navigation">
+    <button onClick={() => navigate('home')} aria-current={active === 'home' ? 'page' : undefined}><span className="nav-icon" aria-hidden="true">⌂</span>Home</button>
+    <button onClick={() => navigate('menu')} aria-current={active === 'menu' ? 'page' : undefined}><span className="nav-icon" aria-hidden="true">▦</span>Puzzles</button>
+    <button onClick={() => navigate('progress')} aria-current={active === 'progress' ? 'page' : undefined}><span className="nav-icon" aria-hidden="true">▥</span>Progress</button>
+  </nav>;
+  const shellClasses = ['shell', matchStatus && 'has-match-status', layout && `shell-${layout}`].filter(Boolean).join(' ');
+
+  return <div className={shellClasses}>
     <header>
       <button className="brand" onClick={() => navigate('home')}><span className="brand-mark" aria-hidden="true">{'{·}'}</span>CP Puzzles</button>
+      {layout && navigation('nav-desktop')}
       {exitLabel ? <button className="secondary exit-play" onClick={() => navigate(exitView)}>{exitLabel}</button>
         : accountPage
           ? accountLabel && <span className="account-link">{accountLabel}</span>
@@ -45,13 +54,9 @@ export function Shell({ view, children, bar, go, exitLabel, exitView = 'home', e
     </header>
     {matchStatus && <div className="match-status">{matchStatus}</div>}
     <main>{children}</main>
-    <footer className="bottom">
+    <footer className={bar ? 'bottom' : 'bottom navigation-only'}>
       {bar && <div className="actionbar">{bar}</div>}
-      <nav className="nav" aria-label="Main navigation">
-        <button onClick={() => navigate('home')} aria-current={active === 'home' ? 'page' : undefined}><span className="nav-icon" aria-hidden="true">⌂</span>Home</button>
-        <button onClick={() => navigate('menu')} aria-current={active === 'menu' ? 'page' : undefined}><span className="nav-icon" aria-hidden="true">▦</span>Puzzles</button>
-        <button onClick={() => navigate('progress')} aria-current={active === 'progress' ? 'page' : undefined}><span className="nav-icon" aria-hidden="true">▥</span>Progress</button>
-      </nav>
+      {navigation('nav-bottom')}
     </footer>
     {exitLabel && <dialog ref={dialog} className="exit-dialog" aria-labelledby={`${dialogId}-title`}
       aria-describedby={`${dialogId}-description`}>

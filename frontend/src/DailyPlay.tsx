@@ -129,6 +129,7 @@ function DailyEditor({ date, puzzle, go }: PlayProps & { date: string; puzzle: P
     : <SubmitBar plan={draft.plan} busy={busy} clear={() => edit(emptyPlan(puzzle))} submit={submit}/>;
 
   return <Shell view={results ? 'results' : 'play'} go={view => { if (!operation.current) go(view); }} bar={bar}
+    layout={results ? undefined : 'workspace'}
     exitLabel={results ? undefined : 'Exit puzzle'} exitMessage="You can return to this Daily Puzzle from its link.">
     <p className="daily-edition">Daily Puzzle · <time dateTime={date}>{editionLabel}</time></p>
     {results ? <DailyResult date={date} puzzle={puzzle} draft={draft} go={go}/> :

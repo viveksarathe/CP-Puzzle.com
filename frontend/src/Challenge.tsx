@@ -99,7 +99,7 @@ function MatchPuzzle({ match, matchPath, token, seconds, current, refresh, exit,
 
   const bar = <SubmitBar plan={plan} busy={busy} locked={locked && !pending} retry={Boolean(pending)}
     clear={() => edit({ blockIds: [] })} submit={() => void submit()}/>;
-  return <Shell view="challenge" go={view => { if (!operation.current) exit(view); }} bar={bar} exitLabel="Exit match" exitView={exitView}
+  return <Shell view="challenge" layout="workspace" go={view => { if (!operation.current) exit(view); }} bar={bar} exitLabel="Exit match" exitView={exitView}
     exitMessage="You have 3 minutes to resume from Home. The match timer keeps running."
     matchStatus={<LiveMatchStatus match={match} seconds={seconds}/>}>
     <PuzzleView puzzle={current} position={match.position!} total={match.packSize!} friend plan={plan}

@@ -5,9 +5,9 @@ import type { PlayerProfile } from './api';
 
 export type View = 'home' | 'menu' | 'topics' | 'library' | 'friend' | 'progress' | 'play' | 'results';
 
-export function Shell({ view, children, bar, go, exitLabel, exitMessage, matchStatus, accountLabel }: {
+export function Shell({ view, children, bar, go, exitLabel, exitView = 'home', exitMessage, matchStatus, accountLabel }: {
   view: View | 'challenge'; children: ReactNode; bar?: ReactNode; go: (view: View) => void; exitLabel?: string;
-  exitMessage?: string; matchStatus?: ReactNode; accountLabel?: string | null;
+  exitView?: View; exitMessage?: string; matchStatus?: ReactNode; accountLabel?: string | null;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const destination = useRef<View>('home');
@@ -36,7 +36,7 @@ export function Shell({ view, children, bar, go, exitLabel, exitMessage, matchSt
   return <div className={matchStatus ? 'shell has-match-status' : 'shell'}>
     <header>
       <button className="brand" onClick={() => navigate('home')}><span className="brand-mark" aria-hidden="true">{'{·}'}</span>CP Puzzles</button>
-      {exitLabel ? <button className="secondary exit-play" onClick={() => navigate('home')}>{exitLabel}</button>
+      {exitLabel ? <button className="secondary exit-play" onClick={() => navigate(exitView)}>{exitLabel}</button>
         : accountPage
           ? accountLabel && <span className="account-link">{accountLabel}</span>
           : import.meta.env.VITE_GOOGLE_CLIENT_ID

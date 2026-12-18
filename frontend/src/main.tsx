@@ -9,7 +9,7 @@ const match = location.pathname.match(/^\/(challenge|friend-match)\/([A-Za-z0-9_
 const profile = location.pathname.match(/^\/profile\/([A-Za-z0-9_]+)\/?$/);
 const params = new URLSearchParams(location.search);
 const view = params.get('view');
-const initialView = view === 'menu' || view === 'progress' || view === 'library' || view === 'friend' ? view : 'home';
+const initialView = view === 'menu' || view === 'progress' || view === 'library' || view === 'topics' || view === 'friend' ? view : 'home';
 function analyticsPage(event: BeforeSendEvent): BeforeSendEvent {
   const url = new URL(event.url, location.origin);
   url.search = '';

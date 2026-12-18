@@ -13,8 +13,8 @@ type Invite = RecentOpponent & {
 type Inbox = { invites: Invite[]; recent: RecentOpponent[] };
 const base = '/me/friend-invites';
 
-function matchUrl(code: string) {
-  return `/friend-match/${encodeURIComponent(code)}?resume=1`;
+function matchUrl(code: string, from: 'home' | 'friend') {
+  return `/friend-match/${encodeURIComponent(code)}?resume=1&from=${from}`;
 }
 
 export function FriendInvites({ settings, initialOpponent = '', chooseSettings }: {
@@ -30,6 +30,7 @@ export function FriendInvites({ settings, initialOpponent = '', chooseSettings }
   const [busy, setBusy] = useState(false);
   const [availability, setAvailability] = useState<'loading' | 'available' | 'unavailable'>('loading');
   const unavailable = availability === 'unavailable';
+  const returnView = settings ? 'friend' : 'home';
   const operation = useRef(false);
   const revision = useRef(0);
 
@@ -79,7 +80,7 @@ export function FriendInvites({ settings, initialOpponent = '', chooseSettings }
     void run(async () => {
       const updated = await api<Invite>(`${base}/${invite.id}/${action}`, 'POST');
       updateInvite(updated);
-      if (action === 'accept' && updated.code) location.assign(matchUrl(updated.code));
+      if (action === 'accept' && updated.code) location.assign(matchUrl(updated.code, returnView));
     });
   }
 
@@ -146,7 +147,7 @@ export function FriendInvites({ settings, initialOpponent = '', chooseSettings }
             <button className="secondary" disabled={busy} onClick={() => respond(invite, 'cancel')}>Cancel</button>
           </>}
         </div> : invite.status === 'ACCEPTED' && invite.code
-          ? <a className="primary" href={matchUrl(invite.code)}>Open match</a>
+          ? <a className="primary" href={matchUrl(invite.code, returnView)}>Open match</a>
           : <p>{invite.status[0] + invite.status.slice(1).toLowerCase()}</p>}
       </div>)}
     </section>}

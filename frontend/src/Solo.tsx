@@ -42,6 +42,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
   const [matchResume] = useState(() => read<{code: string; until: number; accountMatch?: boolean} | null>('match-resume', null));
   const [now, setNow] = useState(Date.now);
   const [view, setView] = useState<View>(initialView);
+  const [puzzleExitView, setPuzzleExitView] = useState<View>(initialView);
   const [mode, setMode] = useState<'quick' | 'topics'>('quick');
   const [catalog, setCatalog] = useState<Summary[]>([]);
   const [matchDifficulty, setMatchDifficulty] = useState<MatchDifficulty>(() => {
@@ -95,7 +96,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
     if (operation.current) return;
     if (view === 'play' && puzzle && next !== 'play') {
       savePuzzleResume(Date.now() + resumeWindowMs);
-      window.history.replaceState(null, '', '/?view=home');
+      window.history.replaceState(null, '', '/?' + new URLSearchParams({ view: next }));
     }
     if (next === 'play' && puzzleResumeUntil) {
       if (Date.now() >= puzzleResumeUntil) {
@@ -104,6 +105,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
       }
       savePuzzleResume(0);
     }
+    if (next === 'play' && view !== 'play') setPuzzleExitView(view);
     setError('');
     setView(next);
   }
@@ -120,6 +122,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
 
   function startPack(puzzles: Puzzle[]) {
     savePuzzleResume(0);
+    setPuzzleExitView(view);
     const next: Round = { pack: puzzles, index: 0, plan: emptyPlan(puzzles[0]), missed: false, outcomes: [] };
     update({ ...progress, round: next });
     setView('play');
@@ -135,7 +138,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
 
   useEffect(() => {
     if (initialPuzzle) openPuzzle(initialPuzzle);
-    else if (initialView === 'library') loadCatalog('library');
+    else if (initialView === 'library' || initialView === 'topics') loadCatalog(initialView);
   }, []);
 
   function begin(topic?: string) {
@@ -164,7 +167,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
         difficulty: matchDifficulty, durationMinutes: matchDuration, puzzleCount: matchPuzzleCount, guestId: guestId(),
       });
       save(`match-token:${entry.state.code}`, entry.participantToken);
-      window.location.assign(`/challenge/${entry.state.code}`);
+      window.location.assign(`/challenge/${entry.state.code}?from=friend`);
     });
   }
 
@@ -214,7 +217,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
     ? <button className="primary" onClick={advance}>{round.index === round.pack.length - 1 ? 'View results' : 'Next puzzle'}</button>
     : <SubmitBar plan={round.plan} busy={busy} clear={() => edit({ blockIds: [] })} submit={submit}/>);
 
-  return <Shell view={view} go={go} bar={actions} exitLabel={view === 'play' && puzzle ? 'Exit puzzle' : undefined}
+  return <Shell view={view} go={go} bar={actions} exitLabel={view === 'play' && puzzle ? 'Exit puzzle' : undefined} exitView={puzzleExitView}
     exitMessage="You have 3 minutes to resume this puzzle from Home.">
     {busy && view !== 'play' && <p className="notice" role="status">Contacting the server…</p>}
     {error && view !== 'play' && <p className="notice" role="alert">{error}</p>}
@@ -224,7 +227,7 @@ export function Solo({ initialView, initialPuzzle }: {initialView: View; initial
       {(canResumeMatch || canResumePuzzle) && <section className="home-resume" aria-labelledby="home-resume-title">
         <h2 id="home-resume-title">Pick up where you left off</h2>
         {canResumeMatch &&
-          <a className="home-resume-action" href={`/${matchResume.accountMatch ? 'friend-match' : 'challenge'}/${matchResume.code}?resume=1`} onClick={event => {
+          <a className="home-resume-action" href={`/${matchResume.accountMatch ? 'friend-match' : 'challenge'}/${matchResume.code}?resume=1&from=home`} onClick={event => {
             if (Date.now() < matchResume.until) return;
             event.preventDefault();
             setNow(Date.now());

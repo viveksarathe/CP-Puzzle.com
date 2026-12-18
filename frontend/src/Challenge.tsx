@@ -54,8 +54,9 @@ function MatchScore({ name, score, breakdown, rules }: {
   </div>;
 }
 
-function MatchPuzzle({ match, matchPath, token, seconds, current, refresh, exit }: {
-  match: Match; matchPath: string; token: string; seconds: number; current: Puzzle; refresh: () => Promise<void>; exit: (view: View) => void;
+function MatchPuzzle({ match, matchPath, token, seconds, current, refresh, exit, exitView }: {
+  match: Match; matchPath: string; token: string; seconds: number; current: Puzzle; refresh: () => Promise<void>;
+  exit: (view: View) => void; exitView: View;
 }) {
   const key = `match-draft:${match.code}:${match.position}`;
   const [draft, setDraft] = useState(() => read<{plan: Plan; pending?: Attempt; feedback?: Feedback}>(key, { plan: emptyPlan(current) }));
@@ -98,7 +99,7 @@ function MatchPuzzle({ match, matchPath, token, seconds, current, refresh, exit 
 
   const bar = <SubmitBar plan={plan} busy={busy} locked={locked && !pending} retry={Boolean(pending)}
     clear={() => edit({ blockIds: [] })} submit={() => void submit()}/>;
-  return <Shell view="challenge" go={view => { if (!operation.current) exit(view); }} bar={bar} exitLabel="Exit match"
+  return <Shell view="challenge" go={view => { if (!operation.current) exit(view); }} bar={bar} exitLabel="Exit match" exitView={exitView}
     exitMessage="You have 3 minutes to resume from Home. The match timer keeps running."
     matchStatus={<LiveMatchStatus match={match} seconds={seconds}/>}>
     <PuzzleView puzzle={current} position={match.position!} total={match.packSize!} friend plan={plan}
@@ -107,9 +108,15 @@ function MatchPuzzle({ match, matchPath, token, seconds, current, refresh, exit 
   </Shell>;
 }
 
-function leave(view: View) {
-  const query = view === 'home' ? '?view=home' : `?view=${view}`;
-  window.location.replace('/' + query);
+function leave(view: View, match?: Match) {
+  const query = new URLSearchParams({ view });
+  if (view === 'friend' && match) {
+    query.set('difficulty', match.difficulty ?? 'MIXED');
+    query.set('minutes', String(match.durationMinutes));
+    query.set('puzzles', String(match.puzzleCount ?? 5));
+    if (match.opponentUsername) query.set('opponent', match.opponentUsername);
+  }
+  window.location.replace('/?' + query);
 }
 
 export function Challenge({ code, accountMatch }: {code: string; accountMatch: boolean}) {
@@ -123,6 +130,7 @@ export function Challenge({ code, accountMatch }: {code: string; accountMatch: b
     return read(`match-away:${code}`, previous?.code === code ? previous.until : 0);
   });
   const resumeRequested = new URLSearchParams(location.search).get("resume") === "1";
+  const exitView = new URLSearchParams(location.search).get('from') === 'friend' ? 'friend' : 'home';
   const [resumePending, setResumePending] = useState(awayUntil > 0 || (accountMatch && resumeRequested));
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [error, setError] = useState('');
@@ -172,7 +180,9 @@ export function Challenge({ code, accountMatch }: {code: string; accountMatch: b
       if (!active) return;
       save(`match-away:${code}`, 0);
       if (read<{code: string} | null>('match-resume', null)?.code === code) save('match-resume', null);
-      history.replaceState(null, '', location.pathname);
+      const url = new URL(location.href);
+      url.searchParams.delete('resume');
+      history.replaceState(null, '', url);
       apply(next);
       setResumePending(false);
     }).catch(error => {
@@ -274,7 +284,7 @@ export function Challenge({ code, accountMatch }: {code: string; accountMatch: b
 
   async function exit(view: View) {
     if (operation.current) return;
-    if (!canResume) { leave(view); return; }
+    if (!canResume) { leave(view, state); return; }
     operation.current = true;
     try {
       const started = Date.now();
@@ -284,7 +294,7 @@ export function Challenge({ code, accountMatch }: {code: string; accountMatch: b
         save(`match-away:${code}`, until);
         save('match-resume', { code, until, accountMatch });
       }
-      leave(view);
+      leave(view, state);
     } catch (error) {
       setError(errorText(error));
     } finally {
@@ -297,11 +307,11 @@ export function Challenge({ code, accountMatch }: {code: string; accountMatch: b
       {error && <p className="connection-notice" role="alert">{error}</p>}
       {pollError && <p className="connection-notice" role="status">{pollError}</p>}
       <MatchPuzzle key={`${code}:${state.position}:${state.puzzle.version}`} match={state} matchPath={matchPath} token={token}
-        seconds={seconds} current={state.puzzle} refresh={refresh} exit={exit}/>
+        seconds={seconds} current={state.puzzle} refresh={refresh} exit={exit} exitView={exitView}/>
     </>;
   }
 
-  return <Shell view="challenge" go={exit} exitLabel={canResume ? 'Exit match' : undefined}
+  return <Shell view="challenge" go={exit} exitLabel={canResume ? 'Exit match' : undefined} exitView={exitView}
     exitMessage={state?.phase === 'LOBBY' ? 'You have 3 minutes to resume from Home.'
       : 'You have 3 minutes to resume from Home. The match timer keeps running.'}
     matchStatus={state?.phase === 'PLAYING' ? <LiveMatchStatus match={state} seconds={seconds}/>

@@ -184,8 +184,12 @@ export function PuzzleView({ puzzle, position, total, plan, setPlan, feedback, s
       {puzzle.statement.split('\n\n').map((paragraph, index) =>
         <p className="statement" key={index}>{paragraph}</p>)}
       {puzzle.claim && <blockquote>{puzzle.claim}</blockquote>}
-      {(examples.length > 0 || puzzle.constraints) && <details>
-        <summary>{examples.length === 1 ? 'Example' : 'Examples'}{puzzle.constraints ? ' and constraints' : ''}</summary>
+      {(examples.length > 0 || puzzle.constraints) && <details className="problem-examples">
+        <summary>
+          {examples.length === 0 ? 'Constraints' :
+            `${examples.length === 1 ? 'Example' : 'Examples'}${puzzle.constraints ? ' and constraints' : ''}`}
+          <span aria-hidden="true"/>
+        </summary>
         {examples.map((example, index) => <div className="example" key={index}>
           {examples.length > 1 && <h3>Example {index + 1}</h3>}
           <p>Input <code>{example.input}</code></p>

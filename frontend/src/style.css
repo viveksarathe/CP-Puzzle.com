@@ -105,8 +105,8 @@ code{font-family:var(--mono);overflow-wrap:anywhere}
 .inspector dd{margin:0;color:var(--text)}
 .inspector p{margin:8px 0;color:var(--muted);font-size:.875rem}
 .code-label{display:block;color:var(--lime);font-weight:750;font-size:.8125rem;margin:9px 0 4px}
-.inspector pre{margin:0;padding:9px;overflow:auto;max-height:320px;overscroll-behavior:contain;background:#1c1c18;border:1px solid #49473d;border-radius:6px;tab-size:4}
-.inspector pre code{font: .78rem/1.55 var(--mono);overflow-wrap:normal}
+.inspector pre{margin:0;padding:9px;white-space:pre-wrap;overflow-wrap:anywhere;background:#1c1c18;border:1px solid #49473d;border-radius:6px;tab-size:4}
+.inspector pre code{font: .78rem/1.55 var(--mono)}
 
 [hidden]{display:none!important}
 @media(min-width:600px){.shell{margin-block:20px;min-height:calc(100svh - 40px);border:1px solid #4e4941;border-radius:17px;overflow:clip}}
@@ -133,6 +133,26 @@ blockquote { margin: 15px 0; padding: 10px 14px; border-left: 3px solid var(--gr
 .starting-plan button { margin-top: 4px; }
 button:disabled:not(.icon) { opacity: .72; }
 .problem .example + .example { margin-top: 8px; }
+.problem-examples { margin-top: 16px; border: 1px solid #657853; border-radius: 10px; background: var(--surface); }
+.problem-examples summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  color: var(--lime);
+  cursor: pointer;
+  font-weight: 750;
+  list-style: none;
+}
+.problem-examples summary::-webkit-details-marker { display: none; }
+.problem-examples summary span { width: 8px; height: 8px; flex: none; margin-right: 3px;
+  border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.problem-examples[open] summary span { transform: translateY(2px) rotate(225deg); }
+.problem-examples .example { margin: 0 10px 8px; }
+.problem-examples .example:last-child { margin-bottom: 10px; }
 .problem p.example { font-size: .875rem; color: var(--muted); }
 .match-options { display: flex; flex-wrap: wrap; gap: 6px; }
 .match-option { flex: 1 0 auto; align-items: center; min-height: 44px; padding: 6px 8px; border: 1px solid var(--edge); border-radius: 7px; }
